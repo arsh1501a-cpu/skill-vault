@@ -22,25 +22,34 @@
   }
 
   async function apiGet(path) {
-    const token = window.__ANTIGRAVITY_SIDECAR_CONFIG__?.token;
-    const isHttpOrigin = Boolean(window.location.origin && window.location.origin.startsWith('http'));
-    const portMeta = document.querySelector('meta[name="sv-sidecar-port"]')?.getAttribute('content');
-    const base = isHttpOrigin
-      ? window.location.origin
-      : (portMeta ? `http://127.0.0.1:${portMeta}` : '');
-
-    if (!base && window.sidecar && typeof window.sidecar.fetch === 'function') {
-      const res = await window.sidecar.fetch(path);
+    const proto = window.location.protocol;
+    const isOpaqueOrigin =
+      window.location.origin === 'null' ||
+      proto === 'blob:' ||
+      proto === 'about:' ||
+      proto === 'data:';
+    if (!isOpaqueOrigin) {
+      const res = window.sidecar && typeof window.sidecar.fetch === 'function'
+        ? await window.sidecar.fetch(path, { method: 'GET' })
+        : await fetch(path, { method: 'GET' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return res.json();
     }
 
-    const reqUrl = new URL(path, base || window.location.href);
+    const token = window.__ANTIGRAVITY_SIDECAR_CONFIG__?.token;
+    const portMeta = document.querySelector('meta[name="sv-sidecar-port"]')?.getAttribute('content');
+    if (!portMeta && window.sidecar && typeof window.sidecar.fetch === 'function') {
+      const res = await window.sidecar.fetch(path, { method: 'GET' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    const reqUrl = new URL(path, portMeta ? `http://127.0.0.1:${portMeta}` : window.location.href);
     if (token && !reqUrl.searchParams.has('token')) {
       reqUrl.searchParams.set('token', token);
     }
-    // Keep GET a CORS simple request (no custom headers) so SafeContentFrame / blob frames never hit OPTIONS 401
-    const res = await fetch(reqUrl.toString());
+    // Keep cross-origin blob/null GET a CORS simple request so SafeContentFrame never hits OPTIONS 401
+    const res = await fetch(reqUrl.toString(), { method: 'GET' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   }
@@ -312,7 +321,28 @@
     }
   }
 
+  function syncHostTheme() {
+    try {
+      const probe = document.createElement('span');
+      probe.style.cssText = 'position:absolute;visibility:hidden;color:var(--background, transparent)';
+      document.documentElement.appendChild(probe);
+      const c = getComputedStyle(probe).color;
+      probe.remove();
+      const nums = (c.match(/[\d.]+/g) || []).map(Number);
+      if (nums.length >= 3 && (nums.length < 4 || nums[3] > 0.1)) {
+        const scale = c.startsWith('color(') ? 1 : 255;
+        const [r, g, b] = nums.slice(0, 3).map((v) => v / scale);
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        document.documentElement.dataset.theme = lum < 0.5 ? 'dark' : 'light';
+      }
+    } catch {
+      /* keep media query default */
+    }
+  }
+
   async function init() {
+    syncHostTheme();
+    new MutationObserver(syncHostTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
     setupTabs();
     setupTopicChips();
     const dismissBtn = document.getElementById('dismiss-welcome');

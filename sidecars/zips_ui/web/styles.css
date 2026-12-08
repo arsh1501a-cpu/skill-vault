@@ -20,12 +20,12 @@
   --warn-light: #9a6700;
   --warn-dark: #ffb95f;
 
-  --bg: var(--color-background-primary, var(--bg-light));
-  --surface: var(--color-background-secondary, var(--surface-light));
-  --surface-alt: var(--color-background-tertiary, var(--surface-alt-light));
+  --bg: var(--background, var(--color-background-primary, var(--bg-light)));
+  --surface: var(--card, var(--color-background-secondary, var(--surface-light)));
+  --surface-alt: var(--secondary, var(--color-background-tertiary, var(--surface-alt-light)));
   --border: var(--color-border-primary, var(--border-light));
-  --text: var(--color-text-primary, var(--text-light));
-  --muted: var(--color-text-secondary, var(--muted-light));
+  --text: var(--foreground, var(--color-text-primary, var(--text-light)));
+  --sv-muted: var(--muted-foreground, var(--color-text-secondary, var(--muted-light)));
   --accent: var(--accent-light);
   --ok: var(--ok-light);
   --warn: var(--warn-light);
@@ -33,14 +33,26 @@
   --font-mono-stack: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+:root[data-theme="dark"] {
+  --bg: var(--background, var(--color-background-primary, var(--bg-dark)));
+  --surface: var(--card, var(--color-background-secondary, var(--surface-dark)));
+  --surface-alt: var(--secondary, var(--color-background-tertiary, var(--surface-alt-dark)));
+  --border: var(--color-border-primary, var(--border-dark));
+  --text: var(--foreground, var(--color-text-primary, var(--text-dark)));
+  --sv-muted: var(--muted-foreground, var(--color-text-secondary, var(--muted-dark)));
+  --accent: var(--accent-dark);
+  --ok: var(--ok-dark);
+  --warn: var(--warn-dark);
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: var(--color-background-primary, var(--bg-dark));
-    --surface: var(--color-background-secondary, var(--surface-dark));
-    --surface-alt: var(--color-background-tertiary, var(--surface-alt-dark));
+    --bg: var(--background, var(--color-background-primary, var(--bg-dark)));
+    --surface: var(--card, var(--color-background-secondary, var(--surface-dark)));
+    --surface-alt: var(--secondary, var(--color-background-tertiary, var(--surface-alt-dark)));
     --border: var(--color-border-primary, var(--border-dark));
-    --text: var(--color-text-primary, var(--text-dark));
-    --muted: var(--color-text-secondary, var(--muted-dark));
+    --text: var(--foreground, var(--color-text-primary, var(--text-dark)));
+    --sv-muted: var(--muted-foreground, var(--color-text-secondary, var(--muted-dark)));
     --accent: var(--accent-dark);
     --ok: var(--ok-dark);
     --warn: var(--warn-dark);
@@ -106,7 +118,7 @@ html, body {
 
 .brand-sub {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--sv-muted);
 }
 
 .topbar-meta {
@@ -122,7 +134,7 @@ html, body {
   border-radius: 4px;
   border: 1px solid var(--border);
   background: var(--surface-alt);
-  color: var(--muted);
+  color: var(--sv-muted);
 }
 
 .pill-accent {
@@ -149,7 +161,7 @@ html, body {
 
 .kpi-label {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--sv-muted);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -165,7 +177,7 @@ html, body {
 
 .kpi-detail {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--sv-muted);
 }
 
 .tablist {
@@ -182,7 +194,7 @@ html, body {
   position: relative;
   background: transparent;
   border: 0;
-  color: var(--muted);
+  color: var(--sv-muted);
   font: inherit;
   font-weight: 500;
   padding: 9px 12px;
@@ -286,7 +298,7 @@ html, body {
   font-size: 11.5px;
   font-weight: 500;
   background: var(--surface);
-  color: var(--muted);
+  color: var(--sv-muted);
   border: 1px solid var(--border);
   cursor: pointer;
 }
@@ -315,7 +327,7 @@ html, body {
 
 .detail-desc, .helper-note {
   margin: 0 0 8px;
-  color: var(--muted);
+  color: var(--sv-muted);
   font-size: 12px;
 }
 
@@ -365,7 +377,7 @@ html, body {
 .mono-dim {
   font-family: var(--font-mono-stack);
   font-size: 11px;
-  color: var(--muted);
+  color: var(--sv-muted);
   font-weight: 400;
 }
 
@@ -410,7 +422,7 @@ html, body {
 
 .skill-desc {
   font-size: 11px;
-  color: var(--muted);
+  color: var(--sv-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -479,7 +491,7 @@ html, body {
 }
 
 .code-raw {
-  color: var(--muted);
+  color: var(--sv-muted);
 }
 
 .sim-controls {
@@ -520,7 +532,7 @@ html, body {
 .subhead {
   font-size: 12px;
   margin: 0 0 8px;
-  color: var(--muted);
+  color: var(--sv-muted);
 }
 
 .bar-list, .event-list {
@@ -607,7 +619,7 @@ th, td {
 .footer {
   padding: 10px 14px;
   border-top: 1px solid var(--border);
-  color: var(--muted);
+  color: var(--sv-muted);
   font-size: 11px;
   display: flex;
   flex-wrap: wrap;
