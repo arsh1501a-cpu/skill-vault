@@ -33,8 +33,8 @@ _DIR_TOKEN_RE = re.compile(
     r"(?:^|[\s`\"'(])([A-Za-z]:[\\/][^\s`\"'()<>|;,]+|(?:[A-Za-z0-9_.-]+[\\/])+[A-Za-z0-9_.-]+)"
 )
 _PATH_TOKEN_RE = re.compile(
-    r"(?:^|[\s`\"'(])((?:[A-Za-z]:[\\/])?[A-Za-z0-9_.\\/-]+\.(?:tsx?|jsx?|py|go|rs|java|kt|rb|yml|yaml|json|toml|sql|sh|tf|cif|pdb|xml)|"
-    r"(?:(?:[A-Za-z]:[\\/])?[A-Za-z0-9_.\\/-]*[/\\])?Dockerfile(?:\.[A-Za-z0-9_-]+)?|package\.json|requirements\.txt|Cargo\.toml|go\.mod|firebase\.json|apphosting\.yaml)",
+    r"(?:^|[\s`\"'(])((?:[A-Za-z]:[\\/])?[A-Za-z0-9_.~\\/-]+\.(?:tsx?|jsx?|py|go|rs|java|kt|rb|yml|yaml|json|toml|sql|sh|tf|cif|pdb|xml)|"
+    r"(?:(?:[A-Za-z]:[\\/])?[A-Za-z0-9_.~\\/-]*[/\\])?Dockerfile(?:\.[A-Za-z0-9_-]+)?|package\.json|requirements\.txt|Cargo\.toml|go\.mod|firebase\.json|apphosting\.yaml)",
     re.IGNORECASE,
 )
 _JS_IMPORT_RE = re.compile(

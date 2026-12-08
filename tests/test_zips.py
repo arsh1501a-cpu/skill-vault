@@ -228,6 +228,14 @@ class ZipsTests(unittest.TestCase):
             flag_sig = next(s for s in sigs if s.basename == "flags.ts")
             self.assertIn("@vercel/flags/next", flag_sig.imports)
 
+            # Ensure Windows 8.3 short paths (e.g., C:\Users\RUNNER~1\...) still match path tokens
+            tilde_sigs = inspect_mentioned_files(
+                r"Review C:\Users\RUNNER~1\AppData\Local\Temp\ws/flags.ts cleanly",
+                str(ws),
+                [str(ws)],
+            )
+            self.assertIn("flags.ts", [s.basename for s in tilde_sigs])
+
     def test_hook_zero_idle_and_conversation_dedup(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             paths, ws = _build_temp_vault(Path(td))

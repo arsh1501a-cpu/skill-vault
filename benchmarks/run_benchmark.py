@@ -9,7 +9,7 @@ Measures:
 from __future__ import annotations
 
 import json
-import subprocess
+import shutil
 import sys
 import tempfile
 import time
@@ -95,13 +95,7 @@ def run_micro_bench() -> dict:
         "distiller_samples": distill_samples,
         "live_db_present": has_live_db,
         "hook_checks": hook_checks,
-        "agentapi_available": subprocess.run(
-            ["agentapi", "--help"], capture_output=True, text=True, check=False
-        ).returncode == 0
-        if sys.platform != "win32"
-        else subprocess.run(
-            ["agentapi.bat", "--help"], capture_output=True, text=True, check=False
-        ).returncode == 0,
+        "agentapi_available": bool(shutil.which("agentapi")),
     }
 
 
