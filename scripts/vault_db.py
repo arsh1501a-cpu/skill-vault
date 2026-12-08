@@ -19,7 +19,7 @@ from catalog_url import (
     fetch_skill_markdown,
     http_get_bytes,
 )
-from scanner import ScanOutcome, scan_skill_markdown
+from scanner import ScanOutcome, scan_skill_directory, scan_skill_markdown
 
 DEFAULT_SEARCH_LIMIT = 5
 MAX_SEARCH_LIMIT = 15
@@ -52,8 +52,8 @@ class VaultPaths:
         builtin_dir: Path | None = None,
     ) -> VaultPaths:
         """Build resolved VaultPaths from defaults or explicit overrides."""
-        home = Path(vault_home or os.environ.get("SKILL_VAULT_HOME") or (Path.home() / ".gemini" / "config" / "skill-vault")).resolve()
         cfg = Path(gemini_config_dir or os.environ.get("SKILL_VAULT_CONFIG_DIR") or (Path.home() / ".gemini" / "config")).resolve()
+        home = Path(vault_home or os.environ.get("SKILL_VAULT_HOME") or (cfg / "skill-vault")).resolve()
         builtin = Path(builtin_dir or os.environ.get("SKILL_VAULT_BUILTIN_DIR") or (Path.home() / ".gemini" / "antigravity" / "builtin")).resolve()
         return cls(
             vault_home=home,
@@ -645,3 +645,158 @@ class SkillVault:
         summary = self.rebuild_index()
         summary["remote_status"] = remote_status
         return summary
+
+
+def trust_config_path(paths: VaultPaths) -> Path:
+    """Return path to trust policy and approved remote skill IDs."""
+    return paths.vault_home / "trust.json"
+
+
+def load_trust_config(paths: VaultPaths) -> dict[str, Any]:
+    """Load trust policy with safe defaults (remote unvetted auto-injection disabled)."""
+    cfg: dict[str, Any] = {
+        "allow_remote_inject": False,
+        "injection_mode": "adaptive",
+        "approved_ids": [],
+    }
+    tpath = trust_config_path(paths)
+    if tpath.is_file():
+        try:
+            loaded = json.loads(tpath.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                cfg["allow_remote_inject"] = bool(loaded.get("allow_remote_inject", False))
+                mode = str(loaded.get("injection_mode") or "adaptive").strip().lower()
+                if mode in {"adaptive", "capsule", "full"}:
+                    cfg["injection_mode"] = mode
+                raw_ids = loaded.get("approved_ids") or []
+                if isinstance(raw_ids, list):
+                    cfg["approved_ids"] = sorted({str(x).strip() for x in raw_ids if str(x).strip()})
+        except (OSError, json.JSONDecodeError, ValueError):
+            pass
+
+    env_remote = os.environ.get("SKILL_VAULT_REMOTE_INJECT", "").strip().lower()
+    if env_remote in {"1", "true", "yes"}:
+        cfg["allow_remote_inject"] = True
+    elif env_remote in {"0", "false", "no"}:
+        cfg["allow_remote_inject"] = False
+
+    env_mode = os.environ.get("SKILL_VAULT_MODE", "").strip().lower()
+    if env_mode in {"adaptive", "capsule", "full"}:
+        cfg["injection_mode"] = env_mode
+    return cfg
+
+
+def save_trust_config(paths: VaultPaths, data: dict[str, Any]) -> None:
+    """Persist trust policy atomically into vault_home/trust.json."""
+    clean = {
+        "allow_remote_inject": bool(data.get("allow_remote_inject", False)),
+        "injection_mode": str(data.get("injection_mode") or "adaptive"),
+        "approved_ids": sorted({str(x).strip() for x in (data.get("approved_ids") or []) if str(x).strip()}),
+    }
+    _atomic_write_bytes(trust_config_path(paths), (json.dumps(clean, indent=2) + "\n").encode("utf-8"))
+
+
+def approve_skill(
+    paths: VaultPaths,
+    skill_id: str,
+    *,
+    fetcher: Any = http_get_bytes,
+) -> dict[str, Any]:
+    """Fetch, preflight-scan, and explicitly approve one skill for PreInvocation routing."""
+    vault = SkillVault(paths=paths)
+    loaded = vault.load(skill_id, fetcher=fetcher)
+    if loaded.get("status") != "READY":
+        return loaded
+    cfg = load_trust_config(paths)
+    approved = set(cfg.get("approved_ids") or [])
+    approved.add(str(loaded["id"]))
+    cfg["approved_ids"] = sorted(approved)
+    save_trust_config(paths, cfg)
+    return {
+        "status": "APPROVED",
+        "id": loaded["id"],
+        "name": loaded.get("name"),
+        "scan": loaded.get("scan"),
+        "path": loaded.get("path"),
+    }
+
+
+def _safe_skill_slug(raw_name: str, fallback: str = "skill") -> str:
+    slug = re.sub(r"[^a-z0-9_-]+", "-", raw_name.lower()).strip("-_")
+    return slug[:60] or fallback
+
+
+def install_skill_native(
+    paths: VaultPaths,
+    skill_id: str,
+    *,
+    scope: str = "user",
+    cwd: str | None = None,
+    fetcher: Any = http_get_bytes,
+) -> dict[str, Any]:
+    """Download/scan a skill and install it natively into Antigravity's skills folder."""
+    vault = SkillVault(paths=paths)
+    loaded = vault.load(skill_id, fetcher=fetcher)
+    if loaded.get("status") != "READY":
+        return loaded
+
+    src_skill_md = Path(str(loaded["path"])).resolve()
+    src_dir = src_skill_md.parent
+    is_trusted_local = str(loaded.get("src") or "").startswith("local-")
+
+    has_bundle = (src_dir / "scripts").is_dir() or (src_dir / "references").is_dir()
+    if has_bundle:
+        scan = scan_skill_directory(src_dir, allow_local_trusted=is_trusted_local)
+    else:
+        scan = scan_skill_markdown(src_skill_md.read_text(encoding="utf-8", errors="replace"), allow_local_trusted=is_trusted_local)
+
+    if scan.status == "BLOCKED":
+        return {
+            "status": "SCAN_BLOCKED",
+            "id": loaded["id"],
+            "scan": scan.to_dict(),
+            "message": "Blocked by Python AST + static preflight check; native install aborted.",
+        }
+
+    slug = _safe_skill_slug(str(loaded.get("name") or loaded["id"]))
+    if scope == "project":
+        base_root = Path(cwd or ".").resolve() / ".agents" / "skills"
+    else:
+        base_root = paths.gemini_config_dir.resolve() / "skills"
+
+    base_root.mkdir(parents=True, exist_ok=True)
+    target_dir = (base_root / slug).resolve()
+    if not target_dir.is_relative_to(base_root.resolve()):
+        raise ValueError(f"Unsafe target skill path: {target_dir}")
+
+    target_dir.mkdir(parents=True, exist_ok=True)
+    _atomic_write_bytes(target_dir / "SKILL.md", src_skill_md.read_bytes())
+
+    copied_extras: list[str] = []
+    for sub_name in ("scripts", "references"):
+        sub_src = src_dir / sub_name
+        if sub_src.is_dir():
+            sub_dst = target_dir / sub_name
+            sub_dst.mkdir(parents=True, exist_ok=True)
+            for item in sorted(sub_src.iterdir()):
+                if item.is_file() and not item.name.startswith("."):
+                    _atomic_write_bytes(sub_dst / item.name, item.read_bytes())
+                    copied_extras.append(f"{sub_name}/{item.name}")
+
+    cfg = load_trust_config(paths)
+    approved = set(cfg.get("approved_ids") or [])
+    approved.add(str(loaded["id"]))
+    cfg["approved_ids"] = sorted(approved)
+    save_trust_config(paths, cfg)
+    vault.rebuild_index()
+
+    return {
+        "status": "INSTALLED_NATIVE",
+        "id": loaded["id"],
+        "slug": slug,
+        "scope": scope,
+        "target_dir": str(target_dir),
+        "skill_md": str(target_dir / "SKILL.md"),
+        "copied_extras": copied_extras,
+        "scan": scan.to_dict(),
+    }

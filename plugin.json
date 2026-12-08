@@ -1,7 +1,7 @@
 {
   "name": "skill-vault",
   "displayName": "Skill Vault (ZIPS)",
-  "description": "Zero-idle predictive skill router and Symbolic Telegraph distiller across 107k+ public and local agent skills, with AST security scanning and a SwarmUI-style sidecar console.",
+  "description": "Local-first zero-idle PreInvocation skill router, adaptive full/Telegraph injector, Python AST preflight screen, and Sidecar Directory over 107k+ indexed entries.",
   "version": "1.0.0",
   "logo": "assets/logo.svg",
   "author": {

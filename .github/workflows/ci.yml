@@ -47,7 +47,7 @@ jobs:
 
       - name: Run Ruff static checks
         shell: bash
-        run: ruff check --no-cache scripts sidecars benchmarks tests install.py
+        run: ruff check --no-cache scripts sidecars benchmarks tests install.py skills
 
       - name: Run Node UI & CSP hygiene tests
         shell: bash
@@ -60,6 +60,7 @@ jobs:
         run: |
           python -B benchmarks/run_benchmark.py
           python -B -m scripts.vault_cli --help
+          python -B -m scripts.vault_cli install-starter
           python -B -m scripts.vault_cli route "Audit Dockerfile for security issues" --cwd benchmarks/fixture
           python -B install.py --help
 

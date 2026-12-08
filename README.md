@@ -1,8 +1,8 @@
 <div align="center">
   <img src="./assets/logo.svg" alt="Skill Vault Logo" width="84" height="84" />
   <h1>Skill Vault (ZIPS v2)</h1>
-  <p><strong>107,508+ Agent Skills. Zero Idle Tokens.</strong></p>
-  <p>Zero-Idle Predictive Skill Router, Symbolic Telegraph Compiler, AST Security Scanner &amp; SwarmUI-Style AuxPane Console for Antigravity and Gemini CLI.</p>
+  <p><strong>Local-First Skill Router &amp; 107k+ Native Directory. Zero Idle Tokens.</strong></p>
+  <p>Zero-Idle PreInvocation Router, Adaptive Lossless <code>SKILL.md</code> / Telegraph Injector, Python AST + Static Preflight Screen &amp; SwarmUI-Style AuxPane Directory for Antigravity and Gemini CLI.</p>
   <p>
     <a href="https://github.com/arsh1501a-cpu/skill-vault/actions/workflows/ci.yml"><img src="https://github.com/arsh1501a-cpu/skill-vault/actions/workflows/ci.yml/badge.svg" alt="Cross-OS CI" /></a>
     <a href="https://codespaces.new/arsh1501a-cpu/skill-vault"><img src="https://github.com/codespaces/badge.svg" alt="Open in GitHub Codespaces" /></a>
@@ -33,29 +33,30 @@
 
 ---
 
-> **Important Disclaimer:** Deterministic pre-inference routing and `<= 500 B` Telegraph compression are heuristics designed for speed and token efficiency — they **can miss implicit requirements or omit edge-case nuances** present in full documentation. Always verify security-critical, production, or destructive actions against primary upstream sources. Provided "AS IS" under the [MIT License](./LICENSE).
+> **Important Disclaimer:** Deterministic pre-inference routing is a heuristic, compact `capsule` mode (`<= 500 B`) is intentionally lossy (default **`adaptive` mode** injects lossless full `SKILL.md` for procedural/script skills), the Python AST + static preflight check (`scripts/scanner.py`) is **not** a runtime sandbox or malware guarantee, and remote auto-injection is **OFF by default** until you review & approve/install a skill. Provided "AS IS" under the [MIT License](./LICENSE).
 
 ---
 
-## Why Skill Vault? (Solving Agent Context Bloat & the MCP Router Paradox)
+## When Should You Use Skill Vault? (Honest Fit)
 
-Giving AI coding agents access to thousands of domain manuals (`SKILL.md`) usually forces a painful trade-off:
-- **Static Plugin Loading** taxes every turn upfront (`~15.9k` extra Turn-1 tokens across `23` installed plugins).
-- **Naive MCP Tool Routers (`Exp B`)** make efficiency **worse** (+87.7% total tokens: `213,722` vs. `113,886`) by injecting persistent tool schemas into `<mcp_servers>` and forcing extra discovery/load inference turns.
-
-**Skill Vault (`ZIPS v2`)** moves skill discovery **out of inference completely**:
-
-1. **Zero MCP Schema Tax (`PreInvocation` Hook):** Adds **0** tools to `<mcp_servers>` and **0** static lines to `AGENTS.md`. Ordinary chat or factual prompts receive `{}` with **0 injected skill tokens**.
-2. **Multi-Channel Workspace & Import Peeker:** Safely inspects workspace signals and non-secret file imports (explicitly skipping `.env`, `*secret*`, `*credential*`, SSH keys, and certificates) before Turn 1 starts.
-3. **Symbolic Telegraph Compiler (`<= 500 B`):** Distills verbose `10 KB – 26 KB` `SKILL.md` guides by **20x–52x** into compact invariants (`CWE` audit rules, breaking import renames, deontic constraints).
-4. **Defense-in-Depth Security:** Blocks SSRF via strict HTTPS origin allowlists (`scripts/catalog_url.py`) and scans remote skills statically for `curl | bash`, obfuscation, or hidden prompt injections before caching (`scripts/scanner.py`).
-5. **SwarmUI-Style AuxPane Sidecar & Standalone Web Console:** Browse `107,508+` skills, inspect raw Markdown vs. Telegraph diffs, dry-run router queries, audit static plugin footprint descending by char count, and track byte savings visually inside Antigravity's Sidecar Pane or on `http://127.0.0.1:8765`.
+- **If 5–15 small native skills work for you:** Antigravity's built-in `.agents/skills/` or `~/.gemini/config/skills/` loader already handles progressive disclosure cleanly — you do not need Skill Vault.
+- **When Skill Vault helps:** (1) Keeping heavy third-party plugin suites (`23` plugins = `~15.9k` Turn-1 tokens) out of casual turns (`0` idle tokens), (2) searching/filtering `107,508+` catalog entries offline (clearly tagged `Installed`, `Direct SKILL.md`, or `Metadata Only`) + scanning them locally before running `skill-vault install-skill <id>`, and (3) bundling offline `skills/` (`docker-security-audit` with helper scripts & CWE checklist, `python-api-resilience`, `git-release-hygiene`) in `~/.gemini/config/skill-vault/custom/` with zero Turn-1 bloat.
 
 ---
 
-## Verified Benchmark Results (`gemini-4-hydrogen-tiered-high` / `--model=flash`)
+## Architecture Highlights (Local-First Safety & Adaptive Fidelity)
 
-Reproducible offline harness + `agentapi` telemetry recorded after final router fixes on identical read-only `Dockerfile` + `@vercel/flags/next` audit fixtures ([`benchmarks/fixture/`](./benchmarks/fixture/)):
+1. **Zero MCP Schema Tax (`PreInvocation` Hook):** Adds **0** tools to `<mcp_servers>` and **0** static lines to `AGENTS.md`. Ordinary chat receives `{}` (`0` injected tokens), and per-conversation state hashes prevent repeated tool-loop injections.
+2. **Local-First Trust Boundary (`allow_remote_inject: false` Default):** Unapproved internet Markdown is **never** silently fetched or injected into `PreInvocation` context by default — only local skills and skills you explicitly inspected and approved/installed natively route automatically (opt into dynamic remote injection explicitly with `--allow-remote-inject`).
+3. **Adaptive Lossless Full Mode + Telegraph Compaction:** Multi-step procedural skills with numbered steps, `scripts/`, or `references/` inject the **lossless full `SKILL.md` body** plus `SCRIPTS:`/`REFERENCES:` file paths by default (`--mode adaptive`); huge reference docs without scripts compact into `<= 500 B` Telegraph capsules alongside a `FULL_SKILL_PATH` pointer.
+4. **Python AST + Static Preflight & SSRF Guards:** Directly connects only to `ALLOWED_HOSTS` (`raw.githubusercontent.com`, `clawhub.ai`, `api.github.com`, `hermes-agent.nousresearch.com`; rewrites `github.com`/`skills.sh` URLs locally without scraping HTML). Before caching or native install, `scripts/scanner.py` parses fenced Python blocks and `.py` scripts via stdlib `ast` (`eval`/`exec`/`shell=True`/unsafe deserialization/network+secret exfil) plus shell/Base64/HTML-comment/Unicode rules.
+5. **SwarmUI-Style AuxPane Sidecar & Standalone Web Console:** Browse `107,508+` entries tagged clearly as `Installed`, `Direct SKILL.md`, or `Metadata Only`, inspect raw Markdown vs. capsules, copy 1-click native install commands, dry-run router queries, and inspect Turn-1 plugin footprint on `http://127.0.0.1:8765` or inside Antigravity.
+
+---
+
+## Self-Conducted 2-Task Ablation Benchmark (`gemini-4-hydrogen-tiered-high` / `--model=flash`)
+
+Reproducible offline harness + `agentapi` telemetry recorded by the project on `benchmarks/fixture/` (`Dockerfile` + `@vercel/flags/next`). Note: this is a self-conducted 2-task ablation (baseline `N1` spent 4 web searches while ZIPS pre-routed guidance), not an independent multi-task quality benchmark — see [`docs/BENCHMARKS.md`](./docs/BENCHMARKS.md):
 
 | Architecture / Configuration | Turns | Idle Skill Overhead (`sys_chars`) | Total Input Tokens | Delta vs. Baseline |
 |---|---:|---:|---:|---|
@@ -100,7 +101,7 @@ SKILL_VAULT_HOME=.tmp-vault python -B -m scripts.vault_cli route "Audit Dockerfi
 |---|---:|---|
 | **GitHub Download (`ZIP` / `git clone`)** | **~5.2 MB** | `~240 KB` code, UI & installers + `~4.9 MB` `docs/` preview GIF & walkthrough video |
 | **Installed Antigravity Plugin** | **~0.4 MB** | Copied to `~/.gemini/config/plugins/skill-vault` (zero media bloat) |
-| **Optional `--fetch-remote` Local Catalog** | **~142 MB** | Local SQLite FTS5 index + catalog JSON (`107,508+` searchable skills in `~/.gemini/config/skill-vault`) |
+| **Optional `--fetch-remote` Local Catalog** | **~142 MB** | Local SQLite FTS5 index + catalog JSON (`107,508+` searchable metadata + direct entries in `~/.gemini/config/skill-vault`; remote auto-inject stays OFF by default) |
 
 ### 1. Antigravity IDE (Plugin + SwarmUI-Style AuxPane Sidecar)
 ```bash
@@ -108,8 +109,8 @@ git clone https://github.com/arsh1501a-cpu/skill-vault.git
 cd skill-vault
 python install.py --target antigravity --fetch-remote
 ```
-- Installs globally under your local profile (`~/.gemini/config/plugins/skill-vault`) across all projects and account switches on the same machine, and auto-indexes future installed plugins via `plugins_stamp.json`.
-- Reload Antigravity IDE to expose the native AuxPane Sidecar view, or launch standalone immediately via `skill-vault ui --port 8765`.
+- Installs globally under your local profile (`~/.gemini/config/plugins/skill-vault`), copies bundled `skills/` into local ZIPS storage (`0` static Turn-1 cost; pass `--native-starter-skills` to also register them directly in `~/.gemini/config/skills/` for `/<name>`), and indexes future plugins automatically via `plugins_stamp.json`.
+- Use `--uninstall` to completely remove the plugin, Gemini CLI extension, SQLite database, and telemetry (pass `--uninstall --keep-data` if you want to retain the local index).
 
 ### 2. Gemini CLI Extension
 ```bash
@@ -132,10 +133,14 @@ skill-vault ui --port 8765
 ## CLI Command Reference
 
 ```text
-skill-vault refresh [--remote]                    Index local/builtin skills (+ optional HTTPS remote catalog)
+skill-vault refresh [--remote]                    Index local/builtin skills (+ optional HTTPS discovery catalog)
 skill-vault search <query> [--limit 8]            Search indexed skills via SQLite FTS5 BM25
-skill-vault distill <skill_id> [--max-chars 500]  Compile a skill into a Symbolic Telegraph capsule
-skill-vault route "<prompt>" [--cwd .]            Simulate PreInvocation routing without touching LLM tokens
+skill-vault install-skill <id> [--scope user|project]  Preflight-scan & install skill natively (~/.gemini/config/skills or .agents/skills)
+skill-vault install-starter                       Install bundled MIT starter skills into ZIPS custom storage
+skill-vault approve <skill_id>                    Preflight-scan & approve one remote skill for PreInvocation routing
+skill-vault trust [--allow-remote | --local-only] [--mode adaptive|capsule|full]
+skill-vault distill <skill_id> [--max-chars 500]  Compile a skill into a compact Symbolic Telegraph capsule
+skill-vault route "<prompt>" [--cwd .] [--mode adaptive|capsule|full] [--allow-remote]
 skill-vault audit-plugins                         Measure static Turn-1 byte overhead across installed plugins
 skill-vault offload-pure --backup <file>          Reversibly mark pure-knowledge plugins dormant in config.json
 skill-vault restore-plugins --backup <file>       Restore config.json verbatim from backup
@@ -179,12 +184,12 @@ skill-vault/
 │   ├── og-card.png               # 1200x630 social preview card (GitHub/X/LinkedIn/Search)
 │   ├── llms.txt / llms-full.txt  # Generative Engine Optimization (GEO) indexes for AI bots
 │   ├── robots.txt / sitemap.xml  # Search + AI crawler indexing rules & video sitemap
-│   ├── BENCHMARKS.md             # Raw empirical benchmark proofs & offline reproduction steps
-│   ├── CASE_STUDY.md             # Engineering deep-dive, waterfall breakdown, and resolved bugs
-│   └── OUTREACH_PLAN.md          # Rule-checked HN, Reddit, Newsletter & Creator outreach playbook
-├── scripts/                      # ZIPS v2 core: PreInvocation hook, FTS5 router, Telegraph compiler, AST scanner
+│   ├── BENCHMARKS.md             # Self-conducted benchmark logs & offline reproduction steps
+│   └── CASE_STUDY.md             # Engineering deep-dive, waterfall breakdown, and resolved bugs
+├── skills/                       # Bundled MIT starter skills (`docker-security-audit` + scripts/ + references/, API resilience, git hygiene)
+├── scripts/                      # ZIPS v2 core: PreInvocation hook, FTS5 router, adaptive injector, Python AST preflight
 ├── sidecars/zips_ui/             # SwarmUI-style AuxPane Sidecar + 127.0.0.1 fallback server
-├── tests/                        # Python unittest suite (13 tests) & Node UI/CSP contract tests (3 tests)
+├── tests/                        # Python unittest suite & Node UI/CSP contract tests
 ├── CITATION.cff                  # GitHub native academic/software citation metadata
 ├── install-windows.bat           # 1-click Windows installer (no terminal needed)
 ├── install-mac-linux.command     # 1-click macOS/Linux installer

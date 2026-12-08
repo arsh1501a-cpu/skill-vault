@@ -83,9 +83,15 @@
   function renderSummary(data) {
     state.summary = data;
     document.getElementById('kpi-total').textContent = (data.total_skills || 0).toLocaleString();
-    document.getElementById('kpi-local-sub').textContent = `${data.local_skills || 0} installed · ${data.indexed_triggers || 0} auto-triggers`;
+    const fetchableCnt = data.fetchable_skills || data.local_skills || 0;
+    document.getElementById('kpi-local-sub').textContent =
+      `${data.local_skills || 0} local · ${fetchableCnt.toLocaleString()} directly loadable`;
+    const trustEl = document.getElementById('kpi-trust');
+    if (trustEl) {
+      trustEl.textContent = data.allow_remote_inject ? 'Remote Auto-Inject' : 'Local + Approved';
+    }
     document.getElementById('kpi-distilled').textContent = `${data.distilled_capsules || 0} / ${data.blocked_skills || 0}`;
-    document.getElementById('kpi-blocked-sub').textContent = `${data.blocked_skills || 0} unsafe scripts blocked`;
+    document.getElementById('kpi-blocked-sub').textContent = `${data.blocked_skills || 0} blocked by Python AST + static screen`;
 
     const sel = document.getElementById('source-filter');
     const prevVal = sel.value;
@@ -203,7 +209,10 @@
       btn.type = 'button';
       const top = el('div', 'skill-row-top');
       top.appendChild(el('span', '', item.name || item.id));
-      top.appendChild(el('span', 'tag', item.is_local ? `Local · ${item.source}` : item.source));
+      const badgeLabel = item.is_local
+        ? `Installed · ${item.source}`
+        : (item.fetchable ? `Direct SKILL.md · ${item.source}` : `Metadata Only · ${item.source}`);
+      top.appendChild(el('span', 'tag', badgeLabel));
       btn.appendChild(top);
       btn.appendChild(el('div', 'skill-desc', item.description || item.id));
       btn.addEventListener('click', () => inspectSkill(item.id, false));
@@ -228,23 +237,33 @@
 
     const metaEl = document.getElementById('detail-meta');
     clear(metaEl);
-    metaEl.appendChild(el('span', 'pill', data.is_local ? 'Ready Locally' : `Source: ${data.source}`));
-    metaEl.appendChild(el('span', 'pill pill-accent', `${data.compression_ratio}x Compact`));
-    metaEl.appendChild(el('span', 'pill', `Safety Scan: ${data.scan?.status || 'UNKNOWN'}`));
+    const availText = data.is_local
+      ? 'Installed Locally (Trusted)'
+      : (data.fetchable ? `Remote SKILL.md (${data.source})` : `Metadata Only (${data.source})`);
+    metaEl.appendChild(el('span', 'pill', availText));
+    const injModeText = data.default_injection_mode === 'full'
+      ? 'Adaptive Mode: Lossless Full SKILL.md'
+      : `${data.compression_ratio}x Capsule + Full Path`;
+    metaEl.appendChild(el('span', 'pill pill-accent', injModeText));
+    const astCount = data.scan?.ast_blocks_parsed ? ` · ${data.scan.ast_blocks_parsed} AST blk` : '';
+    metaEl.appendChild(el('span', 'pill', `Preflight (${data.scan?.scanner_engine || 'static'}): ${data.scan?.status || 'UNKNOWN'}${astCount}`));
 
     const copyBtn = document.getElementById('copy-prompt-btn');
+    const installBtn = document.getElementById('copy-install-btn');
     const chatBtn = document.getElementById('use-chat-btn');
     const fetchBtn = document.getElementById('fetch-btn');
     copyBtn.hidden = false;
+    if (installBtn) {
+      installBtn.hidden = Boolean(data.is_local || !data.fetchable);
+    }
     chatBtn.hidden = !(window.sidecar && window.sidecar.agent && typeof window.sidecar.agent.startConversation === 'function');
-    fetchBtn.hidden = Boolean(data.cached_on_disk);
+    fetchBtn.hidden = Boolean(data.cached_on_disk || !data.fetchable);
 
-    const starterPrompt = `Use the "${data.name}" (${data.id}) skill guidelines to help me with: `;
-    copyBtn.onclick = async () => {
+    async function copyTextSafe(text, successMsg) {
       let copied = false;
       try {
         if (navigator.clipboard && window.isSecureContext && window.top === window.self) {
-          await navigator.clipboard.writeText(starterPrompt);
+          await navigator.clipboard.writeText(text);
           copied = true;
         }
       } catch {
@@ -252,7 +271,7 @@
       }
       if (!copied && typeof document.execCommand === 'function') {
         const ta = document.createElement('textarea');
-        ta.value = starterPrompt;
+        ta.value = text;
         ta.setAttribute('readonly', '');
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
@@ -266,9 +285,16 @@
         document.body.removeChild(ta);
       }
       document.getElementById('action-status').textContent = copied
-        ? 'Ready prompt copied! Paste it in your chat and finish your request.'
-        : `Copy & paste this prompt: ${starterPrompt}`;
-    };
+        ? successMsg
+        : `Copy & paste: ${text}`;
+    }
+
+    const starterPrompt = `Use the "${data.name}" (${data.id}) skill guidelines to help me with: `;
+    copyBtn.onclick = () => copyTextSafe(starterPrompt, 'Ready prompt copied! Paste it in your chat and finish your request.');
+    if (installBtn) {
+      const cliCmd = `python -m scripts.vault_cli install-skill "${data.id}" --scope user`;
+      installBtn.onclick = () => copyTextSafe(cliCmd, 'Native skill install command copied! Run it once to install into ~/.gemini/config/skills.');
+    }
     chatBtn.onclick = async () => {
       try {
         await window.sidecar.agent.startConversation(
@@ -304,8 +330,23 @@
 
     for (const m of data.matched || []) {
       const pre = el('pre', 'code-pre');
-      pre.textContent = `[score=${m.score} via ${m.channel} | ${m.raw_bytes}B -> ${m.capsule_bytes}B]\n${m.capsule}`;
+      pre.textContent = `[score=${m.score} via ${m.channel} (${m.injection_mode || 'capsule'}) | ${m.raw_bytes}B -> ${m.capsule_bytes}B]\n${m.capsule}`;
       outEl.appendChild(pre);
+    }
+
+    const suggestions = data.discoverable_unapproved_remote || [];
+    if (suggestions.length) {
+      const warnNote = el(
+        'div',
+        'helper-note',
+        'Discoverable remote matches (blocked from silent auto-injection by default — run install-skill or approve to enable):',
+      );
+      outEl.appendChild(warnNote);
+      for (const s of suggestions) {
+        const pre = el('pre', 'code-pre');
+        pre.textContent = `[unapproved remote | ${s.source} | score=${s.score}] ${s.skill_id} — ${s.description || ''}`;
+        outEl.appendChild(pre);
+      }
     }
   }
 

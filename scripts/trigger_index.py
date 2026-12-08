@@ -20,8 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from distiller import DistilledCapsule, distill_skill, parse_frontmatter
-from vault_db import SkillVault, VaultPaths, http_get_bytes
+from distiller import DistilledCapsule, distill_or_adapt, parse_frontmatter
+from vault_db import SkillVault, VaultPaths, http_get_bytes, load_trust_config
 
 _LOG = logging.getLogger(__name__)
 
@@ -46,7 +46,15 @@ _DOCKER_FROM_RE = re.compile(r"^\s*FROM\s+(\S+)", re.MULTILINE | re.IGNORECASE)
 _ACTION_INTENT_RE = re.compile(
     r"\b(inspect|audit|review|check|fix|debug|build|create|setup|set up|configure|"
     r"deploy|migrate|refactor|implement|security|hardening|best[- ]practice|lint|"
-    r"optimize|profile|test|analyze|verify|evaluate|validate|scaffold)\b",
+    r"optimize|profile|test|analyze|verify|evaluate|validate|scaffold|benchmark)\b",
+    re.IGNORECASE,
+)
+_BROAD_WORKFLOW_INTENT_RE = re.compile(
+    r"\b(research|summarize|summarise|compare|teach|write|explain|draft|guide)\b",
+    re.IGNORECASE,
+)
+_EXPLICIT_SKILL_RE = re.compile(
+    r"(?:^|\s)/([a-z0-9][a-z0-9_-]{2,48})\b|\b(?:use|follow|apply)\s+(?:the\s+)?[\"']?([a-z0-9][a-z0-9_-]{2,48})[\"']?\s+skill\b",
     re.IGNORECASE,
 )
 _STOPWORDS = {
@@ -413,8 +421,10 @@ def _score_local_triggers(
     conn: sqlite3.Connection,
     prompt_lower: str,
     file_sigs: list[FileSignal],
+    *,
+    explicit_names: set[str] | None = None,
 ) -> dict[str, tuple[float, str, dict[str, Any]]]:
-    """Score local skills in `skill_triggers` against file paths, package imports, and prompt signals."""
+    """Score local skills in `skill_triggers` against file paths, package imports, explicit names, and prompt signals."""
     rows = conn.execute(
         """
         SELECT skill_id, name, source, description, local_path,
@@ -425,15 +435,20 @@ def _score_local_triggers(
 
     results: dict[str, tuple[float, str, dict[str, Any]]] = {}
     prompt_words = set(_FTS_SAFE_RE.findall(prompt_lower))
-    has_action = bool(_ACTION_INTENT_RE.search(prompt_lower))
+    has_action = bool(_ACTION_INTENT_RE.search(prompt_lower) or _BROAD_WORKFLOW_INTENT_RE.search(prompt_lower))
+    exp_set = {x.lower() for x in (explicit_names or set()) if x}
 
     for row in rows:
         sid, name, src, desc, lpath, pp_j, ip_j, ph_j, all_j, any_j, none_j = row
-        if len(pp_j) <= 2 and len(ip_j) <= 2 and len(ph_j) <= 2 and len(all_j) <= 2:
+        short_id = sid.split("/", 1)[-1].split(":", 1)[-1].lower()
+        name_l = (name or "").lower()
+        explicit_hit = bool(exp_set & {name_l, short_id, sid.lower()})
+
+        if not explicit_hit and len(pp_j) <= 2 and len(ip_j) <= 2 and len(ph_j) <= 2 and len(all_j) <= 2:
             continue
 
         none_of = json.loads(none_j)
-        if any(neg and neg in prompt_lower for neg in none_of):
+        if not explicit_hit and any(neg and neg in prompt_lower for neg in none_of):
             continue
 
         path_patterns = json.loads(pp_j)
@@ -442,8 +457,8 @@ def _score_local_triggers(
         all_of = json.loads(all_j)
         any_of = json.loads(any_j)
 
-        best_channel = "prompt"
-        best_file_score = 0.0
+        best_channel = "explicit" if explicit_hit else "prompt"
+        best_file_score = 18.0 if explicit_hit else 0.0
         for fs in file_sigs:
             f_score = 0.0
             for pat in path_patterns:
@@ -508,8 +523,10 @@ def _search_fts_channel(
     *,
     limit: int = 8,
     require_and: bool = False,
+    trusted_only: bool = False,
+    approved_ids: set[str] | None = None,
 ) -> list[tuple[float, str]]:
-    """Query all 107k skills using column-weighted FTS5 BM25 (id, name, tags > category, desc)."""
+    """Query indexed skills using column-weighted FTS5 BM25 (respecting trust policy)."""
     anchor_toks = _FTS_SAFE_RE.findall(anchor.lower())
     if not anchor_toks:
         return []
@@ -553,8 +570,11 @@ def _search_fts_channel(
         except sqlite3.OperationalError:
             continue
 
+        approved_set = approved_ids or set()
         for sid, name, src, tags, desc, fetchable, is_local, rank in rows:
             if not fetchable and not is_local:
+                continue
+            if trusted_only and not is_local and sid not in approved_set:
                 continue
             if not _is_script_compatible(prompt_lower, name or "", desc or ""):
                 continue
@@ -593,8 +613,10 @@ def route_and_distill(
     exclude_ids: set[str] | None = None,
     vault_paths: VaultPaths | None = None,
     max_skills: int = 2,
+    allow_remote_inject: bool | None = None,
+    mode: str | None = None,
 ) -> list[RoutedSkill]:
-    """Deterministic multi-channel router + security scanner + structural distiller."""
+    """Deterministic multi-channel router + AST preflight screen + adaptive SKILL.md injector."""
     stripped = (prompt or "").strip()
     if not stripped or len(stripped) < 4:
         return []
@@ -603,14 +625,25 @@ def route_and_distill(
     prompt_lower = stripped.lower()
     file_sigs = inspect_mentioned_files(stripped, cwd, workspace_paths)
     has_action = bool(_ACTION_INTENT_RE.search(stripped))
+    has_broad = bool(_BROAD_WORKFLOW_INTENT_RE.search(stripped))
+    explicit_names: set[str] = set()
+    for m in _EXPLICIT_SKILL_RE.finditer(stripped):
+        cand = (m.group(1) or m.group(2) or "").strip().lower()
+        if cand:
+            explicit_names.add(cand)
 
-    # Zero-idle gate: skip conversational/factual prompts with no file context and no workflow intent
-    if not file_sigs and not has_action and len(stripped.split()) < 16:
+    # Zero-idle gate: skip conversational/factual prompts with no file context and no workflow/skill intent
+    if not file_sigs and not has_action and not has_broad and not explicit_names and len(stripped.split()) < 16:
         return []
 
     paths = vault_paths or VaultPaths.resolve()
     _sync_local_plugins_if_changed(paths)
     ensure_trigger_index(paths.db_path)
+    trust_cfg = load_trust_config(paths)
+    eff_remote = bool(trust_cfg["allow_remote_inject"]) if allow_remote_inject is None else bool(allow_remote_inject)
+    eff_mode = mode or str(trust_cfg.get("injection_mode") or "adaptive")
+    approved_ids = set(trust_cfg.get("approved_ids") or [])
+
     vault = SkillVault(paths=paths)
     capsule_cache_dir = paths.vault_home / "distilled"
     blocklist_path = paths.vault_home / "scan_blocklist.json"
@@ -621,7 +654,12 @@ def route_and_distill(
     covered_channels: set[str] = set()
 
     with contextlib.closing(sqlite3.connect(str(paths.db_path))) as conn, conn:
-        local_hits = _score_local_triggers(conn, prompt_lower, file_sigs)
+        local_hits = _score_local_triggers(
+            conn,
+            prompt_lower,
+            file_sigs,
+            explicit_names=explicit_names,
+        )
         audit_words = []
         if any(w in prompt_lower for w in ("audit", "security", "hardening", "lint", "inspect", "review", "check")):
             audit_words = ["audit", "security", "hardening", "lint", "reviewer"]
@@ -639,13 +677,21 @@ def route_and_distill(
 
             anchor = fs.tags[0] if fs.tags else fs.basename
             intents = audit_words + fs.imports[:2] + [t for t in fs.tags[1:] if t != anchor]
-            fts_hits = _search_fts_channel(conn, anchor, intents, prompt_lower, limit=6)
+            fts_hits = _search_fts_channel(
+                conn,
+                anchor,
+                intents,
+                prompt_lower,
+                limit=6,
+                trusted_only=not eff_remote,
+                approved_ids=approved_ids,
+            )
             valid_fts = [(sc, sid) for sc, sid in fts_hits if sid not in excluded and sid not in blocked_ids and sc >= 14.0]
             if valid_fts:
                 channels.append((ch_name, valid_fts[:4]))
                 covered_channels.add(ch_name)
 
-        # Prompt-only local triggers not covered by files
+        # Prompt-only or explicit-skill local triggers not covered by files
         prompt_local = sorted(
             ((sc, ch, sid) for sid, (sc, ch, _meta) in local_hits.items() if sid not in excluded and sid not in blocked_ids and ch not in covered_channels and sc >= 11.5),
             reverse=True,
@@ -655,14 +701,21 @@ def route_and_distill(
             covered_channels.add(ch)
             break
 
-        # Pure prompt-based workflow fallback (only for focused domain queries, never long conversational rants)
+        # Pure prompt-based workflow fallback (only for focused coding actions, never casual explain/rants)
         if not channels and has_action and len(stripped.split()) <= 28:
             prompt_terms = [
                 t for t in _FTS_SAFE_RE.findall(prompt_lower) if t not in _STOPWORDS and len(t) >= 4
             ]
             if len(prompt_terms) >= 2:
                 fts_hits = _search_fts_channel(
-                    conn, prompt_terms[0], prompt_terms[1:4], prompt_lower, limit=5, require_and=True
+                    conn,
+                    prompt_terms[0],
+                    prompt_terms[1:4],
+                    prompt_lower,
+                    limit=5,
+                    require_and=True,
+                    trusted_only=not eff_remote,
+                    approved_ids=approved_ids,
                 )
                 valid_fts = [(sc, sid) for sc, sid in fts_hits if sid not in excluded and sid not in blocked_ids and sc >= 24.0]
                 if valid_fts:
@@ -690,17 +743,78 @@ def route_and_distill(
             lpath = loaded.get("path")
             if not lpath or not Path(lpath).exists():
                 continue
-            raw_md = Path(lpath).read_text(encoding="utf-8", errors="replace")
-            cap = distill_skill(
+            resolved_skill_file = Path(lpath)
+            raw_md = resolved_skill_file.read_text(encoding="utf-8", errors="replace")
+            cap = distill_or_adapt(
                 sid,
                 loaded.get("name", sid),
                 loaded.get("src", "unknown"),
                 raw_md,
-                local_path=None,
+                local_path=str(resolved_skill_file.resolve()),
+                skill_dir=resolved_skill_file.parent,
                 cache_dir=capsule_cache_dir,
+                mode=eff_mode,
             )
             chosen_ids.add(sid)
             final_results.append(RoutedSkill(skill_id=sid, score=sc, channel=ch_name, capsule=cap))
-            break  # One winning validated capsule per channel
+            break  # One winning validated payload per channel
 
     return final_results
+
+
+def suggest_unapproved_remote(
+    prompt: str,
+    *,
+    cwd: str | None = None,
+    workspace_paths: list[str] | None = None,
+    vault_paths: VaultPaths | None = None,
+    limit: int = 3,
+) -> list[dict[str, Any]]:
+    """Suggest discoverable remote skills when default trust policy blocks silent auto-injection."""
+    stripped = (prompt or "").strip()
+    if len(stripped) < 4:
+        return []
+    paths = vault_paths or VaultPaths.resolve()
+    if not paths.db_path.exists():
+        return []
+    trust_cfg = load_trust_config(paths)
+    if trust_cfg["allow_remote_inject"]:
+        return []
+    approved_ids = set(trust_cfg.get("approved_ids") or [])
+    prompt_lower = stripped.lower()
+    fsigs = inspect_mentioned_files(stripped, cwd, workspace_paths)
+    terms = [t for t in _FTS_SAFE_RE.findall(prompt_lower) if t not in _STOPWORDS and len(t) >= 4]
+    if fsigs and fsigs[0].tags:
+        anchor = fsigs[0].tags[0]
+        intents = fsigs[0].imports[:2] + terms[:3]
+    elif len(terms) >= 2:
+        anchor = terms[0]
+        intents = terms[1:4]
+    else:
+        return []
+
+    out: list[dict[str, Any]] = []
+    with contextlib.closing(sqlite3.connect(str(paths.db_path))) as conn:
+        hits = _search_fts_channel(conn, anchor, intents, prompt_lower, limit=limit * 2, require_and=not fsigs)
+        for sc, sid in hits:
+            if sc < 14.0 or sid in approved_ids:
+                continue
+            row = conn.execute(
+                "SELECT name, source, description, is_local, fetchable FROM skills WHERE id = ?",
+                (sid,),
+            ).fetchone()
+            if not row or row[3]:
+                continue
+            out.append(
+                {
+                    "skill_id": sid,
+                    "name": row[0],
+                    "source": row[1],
+                    "description": row[2],
+                    "fetchable": bool(row[4]),
+                    "score": round(sc, 2),
+                }
+            )
+            if len(out) >= limit:
+                break
+    return out

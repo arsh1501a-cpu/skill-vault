@@ -22,6 +22,7 @@ keywords:
   - generative-engine-optimization
 abstract: >-
   Clean-room MIT engine combining PreInvocation deterministic workspace/skill routing
-  with <= 500 B Symbolic Telegraph capsule compilation across 107,508+ skills. Eliminates
-  idle MCP schema overhead (0 idle tokens) and reduces end-to-end fixture task input tokens
-  by 67.5% vs normal baseline (95,494 to 31,019 tokens) and 70.5% vs legacy MCP routing.
+  with adaptive full SKILL.md injection and <= 500 B Symbolic Telegraph compaction across
+  local and indexed catalog entries. Eliminates idle MCP schema overhead (0 idle tokens)
+  and reduced fixture task input tokens by 67.5% vs normal baseline (95,494 to 31,019) in
+  a 2-task self-conducted ablation benchmark.

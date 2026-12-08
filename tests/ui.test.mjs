@@ -27,6 +27,11 @@ test('UI and docs static assets follow security hygiene (no innerHTML sinks or e
     assert.doesNotMatch(js, /\.innerHTML\s*=/);
     assert.doesNotMatch(js, /\beval\s*\(/);
     assert.match(css, /color-scheme:\s*light dark/);
+    if (dir === WEB_DIR) {
+      assert.match(html, /id="copy-install-btn"/);
+      assert.match(js, /Direct SKILL\.md/);
+      assert.match(js, /Metadata Only/);
+    }
   }
 });
 

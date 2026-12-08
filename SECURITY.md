@@ -1,19 +1,26 @@
-# Security Policy & Disclaimers
+# Security Policy & Honest Preflight Disclaimers
 
-## Security Architecture (Defense-in-Depth)
+## Security Architecture (Local-First Defense-in-Depth)
 
-1. **HTTPS Allowlist & Redirect Validation (`scripts/catalog_url.py`):**
-   - Only HTTPS URLs from explicitly allowlisted skill origins (`raw.githubusercontent.com`, `github.com`, `clawhub.ai`, `hermes-agent.nousresearch.com`, `skills.sh`) are resolved; loopback/private IPs and non-HTTPS schemes (`file://`, `http://`, `ftp://`) are blocked (`SSRF` protection).
-2. **Pre-Execution AST / Static Skill Scanner (`scripts/scanner.py`):**
-   - Every remotely fetched `SKILL.md` is scanned deterministically before caching or capsule injection for dangerous patterns (e.g., `curl | bash` / `wget | sh` remote code pipe execution, encoded payload obfuscation, hidden instruction injection). Blocked skills are quarantined in local `scan_blocklist.json` and skipped cleanly.
-3. **Secret-File Peeking Guard (`scripts/trigger_index.py`):**
-   - When inspecting filenames mentioned in prompts to extract import patterns, Skill Vault **strictly skips** `.env`, `.env.*`, `*secret*`, `*credential*`, `id_rsa*`, `id_ed25519*`, and `*.pem/*.key/*.p12/*.pfx/*.keystore`, and reads at most `2,048` bytes of non-secret headers without echoing raw source code into prompts.
-4. **Loopback-Only Sidecar UI & Strict CSP:**
-   - The Sidecar Display binds exclusively to `127.0.0.1`, avoids `innerHTML` with untrusted content (renders via `textContent` / safe DOM constructors per modern web security best practices), and runs read-only unless explicitly toggled by user action on localhost.
+1. **Local-First Trust Boundary (`trust.json`):**
+   - **Remote auto-injection is OFF by default** (`allow_remote_inject: false`). In default operation, `PreInvocation` only routes **locally installed skills** (`~/.gemini/config/plugins/*/skills/`, `~/.gemini/config/skills/`, `~/.gemini/config/skill-vault/custom/`) plus skills you explicitly inspected and approved/installed via `skill-vault approve <id>` or `skill-vault install-skill <id>`.
+   - Unapproved third-party catalog entries appear as offline search/discovery suggestions (`Direct SKILL.md` vs. `Metadata Only`) rather than silently entering system context unless `--allow-remote-inject` is explicitly enabled.
+2. **SSRF Allowlist & Deterministic URL Rewriting (`scripts/catalog_url.py`):**
+   - Direct outbound HTTPS requests are restricted strictly to `ALLOWED_HOSTS`: **`raw.githubusercontent.com`**, **`clawhub.ai`**, **`api.github.com`**, and **`hermes-agent.nousresearch.com`**.
+   - Catalog metadata pointing to `https://github.com/...` or `https://skills.sh/...` is parsed locally and rewritten into `raw.githubusercontent.com` or `api.github.com` endpoints; HTML portals, loopback/private IPs, embedded credentials, and non-HTTPS schemes (`http://`, `file://`, `ftp://`) are blocked (`ValueError`), and redirect hops re-check `ALLOWED_HOSTS` while stripping auth/cookie headers.
+3. **Python AST + Static Preflight Screen (`scripts/scanner.py`):**
+   - Before caching, approving, or installing a skill natively, Skill Vault runs `python-ast+markdown-static`:
+     - Parses Markdown fenced Python blocks and bundled `.py` scripts with Python's stdlib **`ast.parse()` / `ast.NodeVisitor`** to flag dynamic execution (`eval`, `exec`, `compile`, `__import__`), `subprocess(..., shell=True)`, `os.system`, unsafe deserialization (`pickle.loads`, `marshal.loads`), obfuscated decode calls, and network + secret-path (`os.environ`, `.ssh`, `.aws`) combinations.
+     - Scans shell commands (`curl | bash`, `wget | sh`, `Invoke-Expression`, `-EncodedCommand`), Base64-decoded payload strings, hidden HTML comment injection instructions, and Unicode bidi/zero-width steganography.
+   - Blocked remote skills are recorded in `scan_blocklist.json` and refused during native installation.
+4. **Secret-File Peeking Guard (`scripts/trigger_index.py`):**
+   - When extracting import tokens from mentioned workspace paths, Skill Vault skips `.env`, `.env.*`, `*secret*`, `*credential*`, `id_rsa*`, `id_ed25519*`, and `*.pem/*.key/*.p12/*.pfx/*.keystore`, reading at most `2,048` header bytes locally without echoing user source code into prompts.
+5. **Loopback Sidecar Display (`sidecars/zips_ui/`):**
+   - Binds strictly to `127.0.0.1`, avoids `innerHTML =` HTML-string sinks and external CDN dependencies, uses `SECURITY_HEADERS` (`default-src 'self'; object-src 'none'; frame-ancestors 'self'`) in standalone mode, and runs read-only endpoints.
 
-## Honest Limitations & Safety Disclaimers
+## Honest Limitations & Non-Guarantees
 
-- **Deterministic Routing Can Make Mistakes:** Pre-inference heuristic matching (imports, paths, FTS5 BM25) can miss an ambiguous implicit domain need OR falsely trigger on unusual wording (though strict multi-term, script-affinity, and threshold gates minimize false positives).
-- **Compression Loss Risk:** Distilling a `25 KB` manual into a `<= 500 B` Telegraph micro-capsule prioritizes breaking changes, deontic constraints (`MUST`/`NEVER`), security tables, and canonical imports — niche API details or prose examples are intentionally omitted. Always consult full upstream docs for security-critical or production changes.
-- **No Warranty:** Provided "AS IS" under the MIT License. Users are responsible for reviewing code, Dockerfiles, cloud deployments, and third-party skills before execution.
-- **Reporting Vulnerabilities:** Please open a GitHub Security Advisory on `arsh1501a-cpu/skill-vault` rather than posting unpatched exploits publicly.
+- **Static Preflight Is NOT a Malware Guarantee or Sandbox:** `scripts/scanner.py` is a deterministic static preflight filter—novel obfuscation, subtle prompt injection, or malicious runtime behavior inside scripts you execute can bypass static rules. Always read any third-party `SKILL.md` and `scripts/` before installing or running commands on sensitive projects.
+- **Compression Loss Risk:** In compact `capsule` mode (`<= 500 B`), Telegraph distillation intentionally strips examples and nuances (use default **`adaptive` lossless mode** or `mode=full` when procedural fidelity matters).
+- **Heuristic Routing Can Miss or Misfire:** Pre-inference keyword/import signals cannot understand implicit domain requests as deeply as semantic reasoning.
+- **No Warranty:** Provided "AS IS" under the [MIT License](./LICENSE). Report vulnerabilities via GitHub Security Advisories on `arsh1501a-cpu/skill-vault`.

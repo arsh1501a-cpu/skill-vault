@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Skill Vault — 107,508+ AI Skills Directory</title>
+  <title>Skill Vault — Indexed Skills Directory &amp; PreInvocation Router</title>
   <link rel="stylesheet" href="/styles.css" />
   <script src="/preload.js"></script>
 </head>
@@ -19,11 +19,11 @@
         </svg>
         <div>
           <div class="brand-title">Skill Vault Directory</div>
-          <div class="brand-sub">Browse 107,508+ AI skills safely · Zero extra tokens on normal chat</div>
+          <div class="brand-sub">Local &amp; Catalog Skill Directory · Zero idle tokens · Local-first safety default</div>
         </div>
       </div>
       <div class="topbar-meta">
-        <span class="pill pill-accent" id="status-pill">0 IDLE TOKENS · LOCAL</span>
+        <span class="pill pill-accent" id="status-pill">0 IDLE TOKENS · LOCAL-FIRST</span>
         <span class="pill" id="mode-pill">CONNECTING...</span>
       </div>
     </header>
@@ -37,24 +37,24 @@
 
     <section class="kpi-strip" aria-label="Vault overview metrics">
       <article class="kpi-card">
-        <span class="kpi-label">Available Skills</span>
+        <span class="kpi-label">Indexed Entries</span>
         <strong class="kpi-value" id="kpi-total">—</strong>
         <span class="kpi-detail" id="kpi-local-sub">Loading directory...</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">Normal Chat Cost</span>
-        <strong class="kpi-value kpi-ok">0 tokens</strong>
-        <span class="kpi-detail">Auto-stays silent until needed</span>
+        <span class="kpi-label">Trust Policy</span>
+        <strong class="kpi-value kpi-ok" id="kpi-trust">Local + Approved</strong>
+        <span class="kpi-detail">Remote auto-inject off by default</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">Task Token Savings</span>
+        <span class="kpi-label">Fixture Savings (Self-Test)</span>
         <strong class="kpi-value kpi-accent" id="kpi-savings">-67.5%</strong>
-        <span class="kpi-detail">Measured vs. normal baseline</span>
+        <span class="kpi-detail">2-task Dockerfile/Flags ablation</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">Ready / Safety Blocked</span>
+        <span class="kpi-label">Capsules / Blocked</span>
         <strong class="kpi-value" id="kpi-distilled">—</strong>
-        <span class="kpi-detail" id="kpi-blocked-sub">Built-in safety scanner active</span>
+        <span class="kpi-detail" id="kpi-blocked-sub">Python AST + static preflight active</span>
       </article>
     </section>
 
@@ -107,8 +107,9 @@
               <span id="detail-title">Pick any skill on the left to read or use it</span>
               <div class="detail-actions">
                 <button id="copy-prompt-btn" type="button" class="btn btn-primary btn-sm" hidden>Copy Prompt</button>
+                <button id="copy-install-btn" type="button" class="btn btn-secondary btn-sm" hidden>Copy Native Install Cmd</button>
                 <button id="use-chat-btn" type="button" class="btn btn-secondary btn-sm" hidden>Start Chat</button>
-                <button id="fetch-btn" type="button" class="btn btn-secondary btn-sm" hidden>Load &amp; Scan Guide</button>
+                <button id="fetch-btn" type="button" class="btn btn-secondary btn-sm" hidden>Load &amp; Preflight Scan</button>
               </div>
             </div>
             <div class="detail-meta" id="detail-meta"></div>
@@ -118,7 +119,7 @@
             <div class="diff-cols">
               <div class="code-box">
                 <div class="code-head">
-                  <span>Quick Summary (What Antigravity Reads)</span>
+                  <span>Capsule Preview (Compact Mode)</span>
                   <span class="badge-ok" id="cap-size">0 B</span>
                 </div>
                 <pre id="cap-text" class="code-pre">Click any skill on the left to preview its compact summary.</pre>

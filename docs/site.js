@@ -14,11 +14,11 @@ const INSTALL_COMMANDS = {
 };
 
 const BENCHMARKS = [
-  { label: 'Legacy MCP + AGENTS.md (Exp B)', tokens: 213722, note: '5 turns · 213,722 total input tokens', highlight: false },
+  { label: 'Legacy MCP + AGENTS.md (Exp B)', tokens: 213722, note: '5 turns · 213,722 tokens (self-conducted 2-task fixture)', highlight: false },
   { label: 'Control A — 23 Plugins ON, ZIPS OFF', tokens: 113886, note: '3 turns · 113,886 total input tokens', highlight: false },
   { label: 'Normal Baseline — 0 Plugins, ZIPS OFF (N1)', tokens: 95494, note: '5 turns (4 web searches) · 95,494 tokens', highlight: false },
   { label: 'ZIPS v2 + 23 Plugins ON (Z2 Post-Fix)', tokens: 63052, note: '2 turns · 63,052 tokens (-44.6% vs Control A)', highlight: true },
-  { label: 'ZIPS v2 Pure — 0 Static Plugins (Z1 Post-Fix)', tokens: 31019, note: '2 turns · 31,019 tokens (-67.5% vs Normal)', highlight: true },
+  { label: 'ZIPS v2 Pure — 0 Static Plugins (Z1 Post-Fix)', tokens: 31019, note: '2 turns · 31,019 tokens (-67.5% vs N1 fixture)', highlight: true },
 ];
 
 function setupInstallTabs() {

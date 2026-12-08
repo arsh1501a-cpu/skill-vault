@@ -54,8 +54,9 @@ Once a domain skill is selected, loading raw `10 KB – 26 KB` Markdown tutorial
 On benchmark fixtures, this compressed `phy-dockerfile-audit` by **20.2x** (`9,474 B -> 469 B`) and `flags-sdk` by **52.2x** (`25,845 B -> 495 B`), dropping the end-to-end 2-task audit from `95,494` input tokens across 5 turns (`N1`) to `31,019` tokens across 2 turns (`PROOF_Z1_AB`, **-67.5%**), and from `113,886` (`Control A` with 23 active plugins) to `63,052` (`PROOF_Z2_PLUGINS_ON`, **-44.6%**).
 
 ### 3.4 Defense-in-Depth Security & Privacy
-- **SSRF Protection (`scripts/catalog_url.py`):** Restricts remote downloads to explicit HTTPS origin allowlists (`raw.githubusercontent.com`, `github.com`, `clawhub.ai`, `hermes-agent.nousresearch.com`, `skills.sh`), rejecting local/private IPs and non-HTTPS schemes.
-- **Static AST Skill Scanner (`scripts/scanner.py`):** Scans fetched remote `SKILL.md` content for remote-code-execution pipes (`curl | bash`, `wget | sh`), encoded payloads, and injection patterns before caching, logging blocked IDs into `scan_blocklist.json`.
+- **SSRF Protection (`scripts/catalog_url.py`):** Restricts direct HTTPS requests strictly to `ALLOWED_HOSTS` (`raw.githubusercontent.com`, `clawhub.ai`, `api.github.com`, `hermes-agent.nousresearch.com`), parses `github.com` / `skills.sh` metadata URLs offline into raw GitHub URLs, and blocks private/loopback IPs and non-HTTPS schemes.
+- **Local-First Trust Boundary (`trust.json`):** Remote auto-injection is OFF by default (`allow_remote_inject: false`); only local skills and user-approved/natively installed skills inject during `PreInvocation`.
+- **Python AST + Static Preflight (`scripts/scanner.py`):** Parses fenced Python blocks and bundled `.py` scripts via stdlib `ast` (`eval`/`exec`/`shell=True`/unsafe deserialization) plus shell/Base64/HTML-comment/Unicode checks before caching. Preflight filter only — not a sandbox or runtime malware guarantee.
 - **SwarmUI-Style AuxPane Sidecar (`sidecars/zips_ui/`):** Runs on loopback `127.0.0.1` only, validates strict Content Security Policy headers, avoids raw HTML string injection (`textContent` / safe DOM builders), and tracks byte-savings telemetry without storing prompt text.
 
 ---
@@ -74,6 +75,6 @@ Building against real production hosts surfaced four concrete failure modes that
 ## 5. Honest Limitations & Disclaimers
 
 - **Deterministic Routing Is Probabilistic-Free, Not Omniscient:** Prompts phrased without explicit filenames, ecosystem imports, or standard terminology may receive `{}` (requiring normal model reasoning or web/manual lookup), while rare phrasing could match an unwanted skill.
-- **Lossy Telegraph Compression:** Boiling down a 25 KB SDK guide to `<= 500 B` intentionally drops nuance, full code snippets, and edge-case warnings. Do not rely solely on compressed capsules for destructive infrastructure, cryptography, or security deployments—always inspect primary upstream documentation when unsure.
+- **Lossy Telegraph Mode vs. Adaptive Lossless Mode:** Compressing a 25 KB manual down to `<= 500 B` intentionally omits verbose prose examples (use default **`adaptive` lossless mode** or `mode=full` whenever procedural steps or `scripts/` matter, and consult upstream docs for critical deployments).
 - **Host Floor Cannot Be Zeroed:** Every IDE/CLI host injects its own system prompt and core toolset (~`14.5k` tokens in our test environment). `Skill Vault` achieves `0` *additional* idle skill/router overhead, not `0` total conversation tokens.
 - **Clean-Room Boundaries:** `Skill Vault` is an independent clean-room MIT project. No code from `tinyhumansai/openhuman` (GPLv3) or proprietary IDE bundles is included. Remote catalog skills remain subject to their upstream authors' licenses.

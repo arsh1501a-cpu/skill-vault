@@ -1,29 +1,25 @@
 # Skill Vault (ZIPS v2)
 
-> Clean-room MIT open-source engine that indexes 107,508+ AI coding agent skills in local SQLite FTS5, routes deterministically before Turn 1 inside a native `PreInvocation` hook (0 idle token tax, 0 MCP schema tax), scans remote skills statically for malware/SSRF, and compresses 10 KB–26 KB `SKILL.md` guides by 20x–52x into <= 500 B Symbolic Telegraph Capsules. Includes a SwarmUI-style Antigravity AuxPane Sidecar and standalone localhost web console.
+> Clean-room MIT open-source PreInvocation router, native `SKILL.md` installer, and SwarmUI-style AuxPane directory for Antigravity IDE and Gemini CLI. Keeps idle chat overhead at `0` tokens, keeps remote auto-injection OFF by default until inspected and approved (`Python AST + static preflight`), and supports adaptive lossless full `SKILL.md` injection for procedural/script skills alongside compact `<= 500 B` (lossy) Symbolic Telegraph capsules for large docs.
 
-## Key Empirical Facts
-- **Idle Overhead:** 0 injected skill tokens (`sys=0`, `sys_chars=0` on factual `PROOF_Z0_IDLE` and conversational trap `PROOF_Z0_TRAP` prompts).
-- **Task Input Token Reduction (`benchmarks/fixture` Dockerfile + `@vercel/flags/next` audit on `gemini-4-hydrogen-tiered-high`):**
-  - ZIPS v2 Pure (0 static plugins) vs. Normal Baseline (`N1`): `31,019` vs. `95,494` input tokens (**-67.5%**, 2 turns vs. 5 turns).
-  - ZIPS v2 + 23 Plugins ON vs. Control A (23 plugins ON, ZIPS OFF): `63,052` vs. `113,886` input tokens (**-44.6%**).
-  - ZIPS v2 + 23 Plugins ON vs. Legacy MCP Router + `AGENTS.md` (`Exp B`): `63,052` vs. `213,722` input tokens (**-70.5%**; Legacy MCP routers increased tokens by +87.7% due to schema overhead and extra search turns).
-- **Capsule Compression:** `phy-dockerfile-audit`: 9,474 B -> 469 B (20.2x); `flags-sdk`: 25,845 B -> 495 B (52.2x).
+## Honest Scope & Key Measured Facts
+- **When to use Skill Vault vs. 5–15 native skills:** If you only rely on 5–15 small custom `.agents/skills/` files, Antigravity's native progressive disclosure already handles them cleanly. Skill Vault solves **(1) large plugin bloat** (~15.9k static Turn-1 tokens across 23 plugins -> `0` idle tokens with ZIPS) and **(2) offline FTS5 discovery + preflight inspection + 1-click native installation** across `107,508+` public catalog entries (explicitly labeled in the UI by `Installed`, `Direct SKILL.md`, or `Metadata Only` — not all entries have direct `SKILL.md` downloads).
+- **Safe Trust Default:** Unapproved remote skills are **never** silently auto-injected into system prompts (`allow_remote_inject: false` by default). Only local installed/starter skills and explicitly approved or natively installed skills route during `PreInvocation`.
+- **Self-Conducted 2-Task Ablation Benchmark (`benchmarks/fixture` Dockerfile + `@vercel/flags/next` on `gemini-4-hydrogen-tiered-high`):**
+  - Idle overhead: `0` injected skill tokens (`sys=0`, `sys_chars=0` on `PROOF_Z0_IDLE` & `PROOF_Z0_TRAP`).
+  - ZIPS v2 Pure (0 static plugins) vs. Normal Baseline (`N1`): `31,019` vs. `95,494` input tokens (**-67.5%**, 2 turns vs. 5 turns / 0 vs. 4 web searches).
+  - ZIPS v2 + 23 Plugins ON vs. Control A (23 plugins ON, ZIPS OFF): `63,052` vs. `113,886` input tokens (**-44.6%**), vs. Legacy MCP Router `Exp B` (`213,722`, **-70.5%**).
+  - *Caveat:* Self-conducted 2-task developer benchmark; not an independent multi-task guarantee.
 
-## Core Documentation & Artifacts
-- [GitHub Repository](https://github.com/arsh1501a-cpu/skill-vault): Source code, installer (`install.py`), tests, and fixtures
-- [Showcase Website](https://arsh1501a-cpu.github.io/skill-vault/): Interactive walkthrough, installer switcher, benchmark bars, FAQ
-- [Full LLM Reference (`llms-full.txt`)](https://arsh1501a-cpu.github.io/skill-vault/llms-full.txt): Single-file technical spec, CLI reference, benchmarks, and limitations
-- [Empirical Benchmarks (`docs/BENCHMARKS.md`)](https://github.com/arsh1501a-cpu/skill-vault/blob/main/docs/BENCHMARKS.md): Verbatim telemetry tables and offline reproduction steps
-- [Engineering Case Study (`docs/CASE_STUDY.md`)](https://github.com/arsh1501a-cpu/skill-vault/blob/main/docs/CASE_STUDY.md): 3-bucket token waterfall analysis and real bugs resolved
-- [Product Demo Video (`demo-walkthrough.mp4`)](https://arsh1501a-cpu.github.io/skill-vault/demo-walkthrough.mp4): Walkthrough of CLI trace, Sidecar UI, Router Lab, and Benchmarks
-- [Security Policy (`SECURITY.md`)](https://github.com/arsh1501a-cpu/skill-vault/blob/main/SECURITY.md): SSRF origin allowlists, secret-file guardrails, AST scanner, and disclaimers
+## Core Documentation & Source Links
+- [GitHub Repository](https://github.com/arsh1501a-cpu/skill-vault): Source code, bundled `skills/`, installers, tests (`tests/`), and fixtures
+- [Showcase Website](https://arsh1501a-cpu.github.io/skill-vault/): Walkthrough video, installers, benchmark details, FAQ
+- [Full Technical Spec (`llms-full.txt`)](https://arsh1501a-cpu.github.io/skill-vault/llms-full.txt): Exact hook schema, dedup state, URL allowlist, Python AST preflight, and caveats
+- [Empirical Benchmarks (`docs/BENCHMARKS.md`)](https://raw.githubusercontent.com/arsh1501a-cpu/skill-vault/main/docs/BENCHMARKS.md): Telemetry tables & reproduction script
+- [Engineering Case Study (`docs/CASE_STUDY.md`)](https://raw.githubusercontent.com/arsh1501a-cpu/skill-vault/main/docs/CASE_STUDY.md): 3-bucket waterfall & bugs fixed
+- [Security Policy (`SECURITY.md`)](https://raw.githubusercontent.com/arsh1501a-cpu/skill-vault/main/SECURITY.md): Trust boundaries, SSRF host allowlist, AST preflight scope
 
-## Quick Install
-- Antigravity IDE: `git clone https://github.com/arsh1501a-cpu/skill-vault.git && cd skill-vault && python install.py --target antigravity --fetch-remote`
-- Gemini CLI Extension: `python install.py --target gemini-cli --fetch-remote`
-- Standalone CLI & Loopback Dashboard: `pip install -e . && skill-vault refresh --remote && skill-vault ui --port 8765`
-
-## Honest Caveats
-- Deterministic heuristic routing and lossy <= 500 B Telegraph compression can miss implicit context or omit edge-case warnings; inspect primary upstream documentation before production/security changes.
-- Eliminates idle skill/router overhead (0 extra tokens), not the host IDE's built-in core system prompt floor (~14.5k tokens in test harness).
+## Quick Install & Clean Uninstall
+- Antigravity IDE: `git clone https://github.com/arsh1501a-cpu/skill-vault.git && cd skill-vault && python install.py --target antigravity --fetch-remote` (or double-click `install-windows.bat` / `install-mac-linux.command`)
+- Install any discovered skill natively (`~/.gemini/config/skills/` or `.agents/skills/`): `skill-vault install-skill <id> [--scope user|project]`
+- Complete uninstall (removes plugin, extension, DB, and telemetry): `python install.py --uninstall`

@@ -17,14 +17,15 @@ _SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
-from distiller import distill_skill, parse_frontmatter
+from distiller import distill_or_adapt, distill_skill, parse_frontmatter
 from pre_invoke_hook import handle_pre_invocation
 from trigger_index import (
     ensure_trigger_index,
     inspect_mentioned_files,
     route_and_distill,
+    suggest_unapproved_remote,
 )
-from vault_db import VaultPaths
+from vault_db import VaultPaths, approve_skill, load_trust_config
 from vault_offload import audit_plugins, offload_plugins, restore_plugins
 
 
@@ -400,6 +401,75 @@ class ZipsTests(unittest.TestCase):
             sim = bridge.cmd_simulate(paths, "Review flags.ts", str(ws))
             self.assertEqual(sim["mode"], "routed")
             self.assertTrue(any(m["skill_id"] == "plugin:vercel-plugin/flags-sdk" for m in sim["matched"]))
+
+    def test_trust_default_blocks_unapproved_remote_and_adaptive_preserves_full(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            paths, ws = _build_temp_vault(Path(td))
+            ensure_trigger_index(paths.db_path)
+
+            # Default allow_remote_inject=False must NOT inject unapproved remote skill on Dockerfile
+            cfg = load_trust_config(paths)
+            self.assertFalse(cfg["allow_remote_inject"])
+            blocked_default = route_and_distill("Audit Dockerfile for security", cwd=str(ws), vault_paths=paths)
+            self.assertEqual(blocked_default, [])
+
+            # Discovery suggestions remain available safely without injection
+            suggestions = suggest_unapproved_remote("Audit Dockerfile for security", cwd=str(ws), vault_paths=paths)
+            self.assertTrue(any(s["skill_id"] == "clawhub/phy-dockerfile-audit" for s in suggestions))
+
+            # Explicit approval (using local mocked fetch for offline CI) enables safe injection
+            docker_bytes = (paths.vault_home / "cache" / "docker_audit" / "SKILL.md").read_bytes()
+            app = approve_skill(
+                paths,
+                "clawhub/phy-dockerfile-audit",
+                fetcher=lambda _u: (200, {}, docker_bytes),
+            )
+            self.assertEqual(app["status"], "APPROVED")
+            routed_after = route_and_distill("Audit Dockerfile for security", cwd=str(ws), vault_paths=paths)
+            self.assertEqual(len(routed_after), 1)
+            self.assertEqual(routed_after[0].skill_id, "clawhub/phy-dockerfile-audit")
+
+            # Expanded workflow intent ('compare'/'explain') works on local triggers + slash mention works explicitly
+            comp_hits = route_and_distill("Compare and explain Flags Explorer vs precompute flags", cwd=str(ws), vault_paths=paths)
+            self.assertTrue(any(h.skill_id == "plugin:vercel-plugin/flags-sdk" for h in comp_hits))
+            slash_hits = route_and_distill("/flags-sdk", cwd=str(ws), vault_paths=paths)
+            self.assertTrue(any(h.skill_id == "plugin:vercel-plugin/flags-sdk" for h in slash_hits))
+
+            # Adaptive mode injects lossless full SKILL.md + script/reference paths for procedural skill
+            starter_dir = Path(__file__).resolve().parent.parent / "skills" / "docker-security-audit"
+            raw_md = (starter_dir / "SKILL.md").read_text(encoding="utf-8")
+            full_cap = distill_or_adapt(
+                "local-custom:docker-security-audit",
+                "docker-security-audit",
+                "local-custom",
+                raw_md,
+                local_path=str(starter_dir / "SKILL.md"),
+                skill_dir=starter_dir,
+                mode="adaptive",
+            )
+            self.assertEqual(full_cap.mode, "full")
+            self.assertIn("SCRIPTS:", full_cap.capsule)
+            self.assertIn("REFERENCES:", full_cap.capsule)
+            self.assertIn("check_dockerfile.py", full_cap.capsule)
+
+    def test_installer_bundles_starter_and_uninstall_purges_data(self) -> None:
+        import install as sv_install
+
+        with tempfile.TemporaryDirectory() as td:
+            gdir = Path(td) / ".gemini"
+            rc = sv_install.main(["--gemini-dir", str(gdir), "--target", "antigravity"])
+            self.assertEqual(rc, 0)
+            self.assertTrue((gdir / "config" / "plugins" / "skill-vault" / "hooks.json").is_file())
+            self.assertTrue((gdir / "config" / "skill-vault" / "skills_index.db").is_file())
+            self.assertTrue((gdir / "config" / "skill-vault" / "custom" / "skill-vault-starter" / "docker-security-audit" / "SKILL.md").is_file())
+
+            trust = json.loads((gdir / "config" / "skill-vault" / "trust.json").read_text(encoding="utf-8"))
+            self.assertFalse(trust["allow_remote_inject"])
+
+            rc_un = sv_install.main(["--gemini-dir", str(gdir), "--uninstall"])
+            self.assertEqual(rc_un, 0)
+            self.assertFalse((gdir / "config" / "plugins" / "skill-vault").exists())
+            self.assertFalse((gdir / "config" / "skill-vault").exists())
 
 
 if __name__ == "__main__":

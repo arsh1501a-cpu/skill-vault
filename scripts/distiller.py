@@ -76,6 +76,8 @@ class DistilledCapsule:
     capsule_bytes: int
     from_cache: bool = False
     signals: dict[str, Any] = field(default_factory=dict)
+    mode: str = "capsule"
+    skill_path: str | None = None
 
 
 def _strip_quotes(val: str) -> str:
@@ -238,7 +240,7 @@ _TELEGRAPH_RE = [
 
 
 def _telegraph_text(text: str) -> str:
-    """Losslessly compress non-code prose into ultra-dense ASCII symbolic telegraphy."""
+    """Deterministically compact non-code prose into ultra-dense ASCII symbolic telegraphy (lossy by design)."""
     out_parts: list[str] = []
     # Preserve inline `code` spans verbatim while compacting prose segments around them
     for idx, chunk in enumerate(re.split(r"(`[^`]+`)", text)):
@@ -679,4 +681,96 @@ def distill_skill(
         capsule_bytes=len(capsule.encode("utf-8")),
         from_cache=False,
         signals=signals,
+    )
+
+
+def should_preserve_full(raw_md: str, skill_dir: Path | None = None) -> tuple[bool, list[str], list[str]]:
+    """Return (is_procedural, sibling_scripts, sibling_refs) for adaptive lossless mode."""
+    fm, body, _signals = parse_frontmatter(raw_md)
+    scripts: list[str] = []
+    refs: list[str] = []
+    if skill_dir and skill_dir.is_dir():
+        s_dir = skill_dir / "scripts"
+        if s_dir.is_dir():
+            scripts = [str(p.resolve()) for p in sorted(s_dir.iterdir()) if p.is_file()][:8]
+        r_dir = skill_dir / "references"
+        if r_dir.is_dir():
+            refs = [str(p.resolve()) for p in sorted(r_dir.iterdir()) if p.is_file()][:8]
+
+    explicit_full = str(fm.get("preserve_full") or fm.get("full_skill") or "").lower() in {"1", "true", "yes"}
+    numbered_steps = len(re.findall(r"(?m)^\s*\d+\.\s+\S", body))
+    preserve = explicit_full or bool(scripts) or bool(refs) or numbered_steps >= 3
+    return preserve, scripts, refs
+
+
+def distill_or_adapt(
+    skill_id: str,
+    name: str,
+    source: str,
+    raw_md: str,
+    *,
+    local_path: str | None = None,
+    skill_dir: Path | None = None,
+    cache_dir: Path | None = None,
+    max_chars: int = DEFAULT_MAX_CHARS,
+    mode: str = "adaptive",
+    full_max_chars: int = 12000,
+) -> DistilledCapsule:
+    """Return lossless full SKILL.md for procedural/script skills or compact Telegraph capsule."""
+    resolved_mode = (mode or "adaptive").strip().lower()
+    if resolved_mode not in {"adaptive", "capsule", "full"}:
+        resolved_mode = "adaptive"
+
+    preserve, sibling_scripts, sibling_refs = should_preserve_full(raw_md, skill_dir)
+    if resolved_mode == "full" or (resolved_mode == "adaptive" and preserve):
+        short_id = skill_id.split("/", 1)[-1] if "/" in skill_id else skill_id
+        _fm, body, signals = parse_frontmatter(raw_md)
+        body_clean = (body or raw_md).strip()
+        if len(body_clean) > full_max_chars:
+            body_clean = body_clean[:full_max_chars].rstrip() + "\n...[truncated; inspect local SKILL.md]"
+        lines = [f"[{short_id} | lossless]", body_clean]
+        if local_path:
+            lines.append(f"SKILL_PATH: {local_path}")
+        if sibling_scripts:
+            lines.append("SCRIPTS: " + ", ".join(sibling_scripts))
+        if sibling_refs:
+            lines.append("REFERENCES: " + ", ".join(sibling_refs))
+        full_payload = "\n".join(lines)
+        raw_bytes = len(raw_md.encode("utf-8", errors="replace"))
+        return DistilledCapsule(
+            skill_id=skill_id,
+            name=name,
+            source=source,
+            capsule=full_payload,
+            raw_bytes=raw_bytes,
+            capsule_bytes=len(full_payload.encode("utf-8")),
+            from_cache=False,
+            signals=signals,
+            mode="full",
+            skill_path=local_path,
+        )
+
+    cap = distill_skill(
+        skill_id,
+        name,
+        source,
+        raw_md,
+        local_path=None,
+        cache_dir=cache_dir,
+        max_chars=max_chars,
+    )
+    capsule_text = cap.capsule
+    if local_path:
+        capsule_text = f"{capsule_text}\nFULL_SKILL_PATH: {local_path}"
+    return DistilledCapsule(
+        skill_id=cap.skill_id,
+        name=cap.name,
+        source=cap.source,
+        capsule=capsule_text,
+        raw_bytes=cap.raw_bytes,
+        capsule_bytes=len(capsule_text.encode("utf-8")),
+        from_cache=cap.from_cache,
+        signals=cap.signals,
+        mode="capsule",
+        skill_path=local_path,
     )

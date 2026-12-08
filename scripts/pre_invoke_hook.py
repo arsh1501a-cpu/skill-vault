@@ -49,8 +49,10 @@ def _save_conv_state(state_file: Path, state: dict[str, Any]) -> None:
 
 
 def _format_injection(routed: list[RoutedSkill]) -> str:
-    lines = ["[ZIPS] Use rules directly; skip SKILL.md/web search:"]
+    lines = ["[ZIPS Skill Context] Verified local/approved instructions below (read FULL_SKILL_PATH, SCRIPTS, or REFERENCES if full details or scripts are needed):"]
     for item in routed:
+        if not item.capsule.source.startswith("local-"):
+            lines.append(f"[EXTERNAL_APPROVED_DATA skill={item.skill_id}]")
         lines.append(item.capsule.capsule)
     return "\n".join(lines)
 

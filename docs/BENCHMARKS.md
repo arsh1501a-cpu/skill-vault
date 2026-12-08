@@ -1,6 +1,6 @@
 # Empirical Benchmarks & Telemetry Proofs (`ZIPS v2`)
 
-Every metric reported in this document was recorded directly from live end-to-end agent runs and deterministic micro-benchmarks against clean fixtures. No numbers are synthetic, extrapolated, or rounded to hide trade-offs.
+Every metric reported in this document was recorded directly from a self-conducted 2-task ablation (`benchmarks/fixture`) and deterministic micro-benchmarks. They demonstrate measured behavior on that fixture rather than an independent multi-task benchmark or universal quality guarantee (note baseline `N1` used 4 web searches while ZIPS had skills pre-routed; default runtime `adaptive` mode now preserves lossless full `SKILL.md` for procedural/script skills).
 
 ---
 
@@ -72,6 +72,6 @@ What `benchmarks/run_benchmark.py` checks locally:
 
 ### Pre-Release Test Suite Status (Local Verification)
 
-- **Python Unit Tests:** `python -m unittest discover -s tests -v` -> **13/13 passed**
-- **UI & API Contract Tests:** `node --test tests/ui.test.mjs` -> **2/2 passed** (CSP headers, HTTP `405` on mutating requests, zero external CDNs or raw `innerHTML` HTML-string sinks, full `/api/summary`, `/api/skills`, `/api/inspect`, `/api/simulate` checks against an isolated temp vault)
-- **Linter:** `ruff check --no-cache scripts sidecars benchmarks tests install.py` -> **0 issues**
+- **Python Unit Tests:** `python -m unittest discover -s tests -v` (`tests/test_skill_vault.py`, `tests/test_zips.py`)
+- **UI & API Contract Tests:** `node --test tests/ui.test.mjs`
+- **Linter:** `ruff check --no-cache scripts sidecars benchmarks tests install.py skills` -> **0 issues**
