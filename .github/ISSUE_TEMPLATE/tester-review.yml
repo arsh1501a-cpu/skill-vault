@@ -1,0 +1,47 @@
+name: Tester Review & Honest Benchmark Report
+description: Share real results, false triggers, misses, or UX feedback after trying Skill Vault safely
+title: "[Tester Review] "
+labels: ["feedback", "tester-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing Skill Vault independently! Brutally honest bug reports, false triggers, misses, and UX feedback are welcome.
+  - type: dropdown
+    id: env
+    attributes:
+      label: Where did you test it?
+      options:
+        - GitHub Codespaces (browser sandbox)
+        - Local Linux
+        - Local macOS
+        - Local Windows
+        - Antigravity IDE / Gemini CLI
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Overall verdict
+      options:
+        - Worked smoothly as expected
+        - Worked with minor friction / quirks
+        - Missed a skill or false-triggered
+        - Broken / failed to run
+    validations:
+      required: true
+  - type: textarea
+    id: command_output
+    attributes:
+      label: Command / prompt tested (or screenshots / output)
+      description: Paste your read-only `skill-vault route` output, CI run, or token difference if you measured one.
+      placeholder: |
+        skill-vault route "..." --cwd .
+    validations:
+      required: true
+  - type: textarea
+    id: improvements
+    attributes:
+      label: What broke, confused you, or should be improved?
+      validations:
+        required: false

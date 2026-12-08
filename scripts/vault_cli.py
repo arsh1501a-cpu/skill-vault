@@ -56,6 +56,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     paths = VaultPaths.resolve()
     vault = SkillVault(paths=paths)
+    if args.cmd not in ("refresh", "audit-plugins", "restore-plugins") and not paths.db_path.exists():
+        vault.refresh(fetch_remote=False)
+        ensure_trigger_index(paths.db_path)
 
     if args.cmd == "refresh":
         res = vault.refresh(fetch_remote=args.remote)

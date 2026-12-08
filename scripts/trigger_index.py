@@ -155,7 +155,14 @@ def _sync_local_plugins_if_changed(paths: VaultPaths) -> None:
 
 def ensure_trigger_index(db_path: Path) -> None:
     """Populate or refresh `skill_triggers` from local SKILL.md frontmatter when stale."""
+    if not db_path.exists():
+        return
     with contextlib.closing(sqlite3.connect(str(db_path))) as conn, conn:
+        has_skills = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='skills'"
+        ).fetchone()
+        if not has_skills:
+            return
         conn.execute(
             "CREATE INDEX IF NOT EXISTS idx_skills_local ON skills(id) WHERE is_local = 1"
         )

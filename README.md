@@ -4,10 +4,14 @@
   <p><strong>107,508+ Agent Skills. Zero Idle Tokens.</strong></p>
   <p>Zero-Idle Predictive Skill Router, Symbolic Telegraph Compiler, AST Security Scanner &amp; SwarmUI-Style AuxPane Console for Antigravity and Gemini CLI.</p>
   <p>
+    <a href="https://codespaces.new/arsh1501a-cpu/skill-vault"><img src="https://github.com/codespaces/badge.svg" alt="Open in GitHub Codespaces" /></a>
+  </p>
+  <p>
     <a href="https://arsh1501a-cpu.github.io/skill-vault/"><strong>Live Site &amp; Video Demo</strong></a> ·
     <a href="./docs/BENCHMARKS.md">Empirical Benchmarks</a> ·
     <a href="./docs/CASE_STUDY.md">Engineering Case Study</a> ·
-    <a href="./docs/OUTREACH_PLAN.md">Launch &amp; Outreach Guide</a> ·
+    <a href="https://github.com/arsh1501a-cpu/skill-vault/discussions">Discussions</a> ·
+    <a href="https://github.com/arsh1501a-cpu/skill-vault/issues/new?template=tester-review.yml">Tester Review Form</a> ·
     <a href="./SECURITY.md">Security Policy</a> ·
     <a href="./LICENSE">MIT License</a>
   </p>
@@ -61,6 +65,23 @@ Reproducible offline harness + `agentapi` telemetry recorded after final router 
 | **ZIPS v2 Pure — 0 Static Plugins** (`PROOF_Z1_AB`) | **2** | **`0 (0)` verified** | **31,019** | **-67.5%** vs `Normal (N1)` |
 
 Full audit tables, raw run IDs (`40e841d6`, `7a9bee52`, `4c32778b`, `03b73d9d`, `a0fbc88f`, `c845568c`, `6a3a8acb`, `486637ae`), and reproduction steps live in [`docs/BENCHMARKS.md`](./docs/BENCHMARKS.md) and [`docs/CASE_STUDY.md`](./docs/CASE_STUDY.md).
+
+---
+
+## Try It Safely in 15 Seconds (Zero IDE Changes)
+
+Want to verify whether Skill Vault works before modifying anything in `~/.gemini`? Run it read-only or inside a free cloud browser sandbox:
+
+1. **Free Cloud Browser Sandbox (GitHub Codespaces):** Click [**Open in GitHub Codespaces**](https://codespaces.new/arsh1501a-cpu/skill-vault) (uses your free monthly GitHub quota; auto-installs in a clean container and forwards port `8765` for `skill-vault ui`).
+2. **Read-Only Local Dry Run (Zero IDE/Config Edits — optional `--remote` indexes public MIT skills into a disposable `SKILL_VAULT_HOME` folder):**
+```bash
+git clone https://github.com/arsh1501a-cpu/skill-vault.git && cd skill-vault
+python -B benchmarks/run_benchmark.py
+SKILL_VAULT_HOME=.tmp-vault python -B -m scripts.vault_cli refresh --remote
+SKILL_VAULT_HOME=.tmp-vault python -B -m scripts.vault_cli route "Explain what HTTP 429 means" --cwd benchmarks/fixture
+SKILL_VAULT_HOME=.tmp-vault python -B -m scripts.vault_cli route "Audit Dockerfile for security issues" --cwd benchmarks/fixture
+```
+3. **Share Independent Results:** Found a false trigger, miss, or win? Post an unfiltered [**Tester Review**](https://github.com/arsh1501a-cpu/skill-vault/issues/new?template=tester-review.yml) or join [**GitHub Discussions**](https://github.com/arsh1501a-cpu/skill-vault/discussions).
 
 ---
 
