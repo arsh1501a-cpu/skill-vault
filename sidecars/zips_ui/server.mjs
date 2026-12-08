@@ -4,10 +4,10 @@
  * loopback execution (`node server.mjs --port 8765`). Strictly read-only endpoints.
  */
 import { execFile } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
@@ -31,8 +31,27 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'no-referrer',
 };
 
+// Antigravity AuxPane embeds sidecar HTML inside cross-origin / SafeContentFrame containers.
+// Never emit frame-ancestors 'self' or restrictive script-src in AuxPane mode, or Electron renders a blank white frame.
+const SIDECAR_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Access-Control-Allow-Origin': '*',
+  'Cache-Control': 'no-store',
+};
+
 function readWebAsset(filename) {
   return readFileSync(join(WEB_DIR, filename), 'utf-8');
+}
+
+export function buildSidecarHtml(sidecarPort = '') {
+  const html = readWebAsset('index.html');
+  const css = readWebAsset('styles.css');
+  const js = readWebAsset('app.js');
+  const portMeta = sidecarPort ? `<meta name="sv-sidecar-port" content="${String(sidecarPort).replace(/[^0-9]/g, '')}" />\n  ` : '';
+  return html
+    .replace('<link rel="stylesheet" href="/styles.css" />', () => `${portMeta}<style>\n${css}\n</style>`)
+    .replace('<script src="/app.js" type="module"></script>', () => `<script>\n${js}\n</script>`);
 }
 
 export async function runBridge(args) {
@@ -82,13 +101,29 @@ export async function handleApiRoute(pathname, searchParams) {
   return { status: 404, data: { error: 'Not found' } };
 }
 
-async function startAntigravitySidecar() {
-  const { SidecarApp, Response } = await import('sidecar_sdk');
-  const app = new SidecarApp();
-
-  for (const [route, [file, mime]] of Object.entries(STATIC_FILES)) {
-    app.page(route, () => new Response(readWebAsset(file), { contentType: mime, headers: SECURITY_HEADERS }));
+async function loadSidecarSdk() {
+  try {
+    return await import('sidecar_sdk');
+  } catch (err) {
+    for (const dir of (process.env.NODE_PATH || '').split(delimiter).filter(Boolean)) {
+      const candidate = join(dir, 'sidecar_sdk', 'index.mjs');
+      if (existsSync(candidate)) {
+        return import(pathToFileURL(candidate).href);
+      }
+    }
+    throw err;
   }
+}
+
+async function startAntigravitySidecar() {
+  const { SidecarApp, Response } = await loadSidecarSdk();
+  const app = new SidecarApp();
+  const scPort = process.env.ANTIGRAVITY_SIDECAR_WEB_PORT || '';
+
+  app.page('/', () => new Response(buildSidecarHtml(scPort), { contentType: 'text/html; charset=utf-8', headers: SIDECAR_HEADERS }));
+  app.page('/index.html', () => new Response(buildSidecarHtml(scPort), { contentType: 'text/html; charset=utf-8', headers: SIDECAR_HEADERS }));
+  app.page('/styles.css', () => new Response(readWebAsset('styles.css'), { contentType: 'text/css; charset=utf-8', headers: SIDECAR_HEADERS }));
+  app.page('/app.js', () => new Response(readWebAsset('app.js'), { contentType: 'application/javascript; charset=utf-8', headers: SIDECAR_HEADERS }));
 
   for (const apiRoute of ['/api/health', '/api/summary', '/api/skills', '/api/inspect', '/api/simulate']) {
     app.api(
@@ -104,7 +139,7 @@ async function startAntigravitySidecar() {
         return new Response(JSON.stringify(res.data), {
           status: res.status,
           contentType: 'application/json; charset=utf-8',
-          headers: SECURITY_HEADERS,
+          headers: SIDECAR_HEADERS,
         });
       },
       'GET',

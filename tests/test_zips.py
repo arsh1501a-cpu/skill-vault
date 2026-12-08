@@ -382,6 +382,17 @@ class ZipsTests(unittest.TestCase):
             self.assertEqual(summary["total_skills"], 2)
             self.assertEqual(summary["local_skills"], 1)
 
+            local_res = bridge.cmd_search(paths, "", "__local__", 10, 0)
+            self.assertEqual(local_res["total"], 1)
+            self.assertTrue(all(item["is_local"] for item in local_res["items"]))
+
+            page1 = bridge.cmd_search(paths, "", None, 1, 0)
+            page2 = bridge.cmd_search(paths, "", None, 1, 1)
+            self.assertEqual(page1["total"], 2)
+            self.assertEqual(len(page1["items"]), 1)
+            self.assertEqual(len(page2["items"]), 1)
+            self.assertNotEqual(page1["items"][0]["id"], page2["items"][0]["id"])
+
             inspected = bridge.cmd_inspect(paths, "plugin:vercel-plugin/flags-sdk", fetch=False)
             self.assertEqual(inspected["scan"]["status"], "PASS")
             self.assertGreater(inspected["raw_bytes"], inspected["capsule_bytes"])

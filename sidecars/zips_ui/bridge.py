@@ -98,24 +98,36 @@ def cmd_search(paths: VaultPaths, query: str, source: str | None, limit: int, of
     lim = max(1, min(limit, 100))
     off = max(0, offset)
     q = (query or "").strip()
+    local_only = source == "__local__"
+    real_source = None if local_only else (source or None)
 
     with contextlib.closing(sqlite3.connect(str(paths.db_path))) as conn:
         if not q:
-            if source:
-                rows = conn.execute(
-                    "SELECT id, name, source, category, tags, description, is_local, local_path, fetchable FROM skills WHERE source = ? ORDER BY is_local DESC, id LIMIT ? OFFSET ?",
-                    (source, lim, off),
-                ).fetchall()
-                cnt = int(conn.execute("SELECT COUNT(*) FROM skills WHERE source = ?", (source,)).fetchone()[0])
+            if local_only:
+                where_sql = "WHERE is_local = 1"
+                params: tuple[Any, ...] = ()
+            elif real_source:
+                where_sql = "WHERE source = ?"
+                params = (real_source,)
             else:
-                rows = conn.execute(
-                    "SELECT id, name, source, category, tags, description, is_local, local_path, fetchable FROM skills ORDER BY is_local DESC, id LIMIT ? OFFSET ?",
-                    (lim, off),
-                ).fetchall()
-                cnt = int(conn.execute("SELECT COUNT(*) FROM skills").fetchone()[0])
+                where_sql = ""
+                params = ()
+
+            rows = conn.execute(
+                f"SELECT id, name, source, category, tags, description, is_local, local_path, fetchable "
+                f"FROM skills {where_sql} ORDER BY is_local DESC, id LIMIT ? OFFSET ?",
+                (*params, lim, off),
+            ).fetchall()
+            cnt = int(conn.execute(f"SELECT COUNT(*) FROM skills {where_sql}", params).fetchone()[0])
         else:
             vault = SkillVault(paths=paths)
-            res = vault.search(q, source=source or None, limit=lim)
+            # Fetch deeper window when paginating or local filtering so offset works seamlessly
+            fetch_lim = min(100, off + lim)
+            res = vault.search(q, source=real_source, limit=fetch_lim)
+            raw_matches = res.get("matches", [])
+            if local_only:
+                raw_matches = [m for m in raw_matches if m.get("local")]
+            paged = raw_matches[off : off + lim]
             items = [
                 {
                     "id": m["id"],
@@ -126,9 +138,9 @@ def cmd_search(paths: VaultPaths, query: str, source: str | None, limit: int, of
                     "is_local": bool(m.get("local")),
                     "fetchable": not bool(m.get("portal_only")),
                 }
-                for m in res.get("matches", [])
+                for m in paged
             ]
-            return {"total": res.get("count", len(items)), "items": items}
+            return {"total": len(raw_matches) if local_only else res.get("count", len(raw_matches)), "items": items}
 
     items = [
         {

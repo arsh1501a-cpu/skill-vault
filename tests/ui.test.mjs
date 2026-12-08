@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { startStandaloneServer } from '../sidecars/zips_ui/server.mjs';
+import { buildSidecarHtml, startStandaloneServer } from '../sidecars/zips_ui/server.mjs';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const WEB_DIR = join(__dirname, '..', 'sidecars', 'zips_ui', 'web');
@@ -28,6 +28,23 @@ test('UI and docs static assets follow security hygiene (no innerHTML sinks or e
     assert.doesNotMatch(js, /\beval\s*\(/);
     assert.match(css, /color-scheme:\s*light dark/);
   }
+});
+
+test('Antigravity AuxPane HTML embeds inline assets and avoids frame-blocking headers', () => {
+  const sidecarHtml = buildSidecarHtml('49999');
+  assert.match(sidecarHtml, /<meta name="sv-sidecar-port" content="49999" \/>/);
+  assert.match(sidecarHtml, /<style>/);
+  assert.match(sidecarHtml, /<script src="\/preload\.js"><\/script>/);
+  assert.match(sidecarHtml, /<script>\r?\n/);
+  assert.doesNotMatch(sidecarHtml, /<link rel="stylesheet" href="\/styles\.css"/);
+  assert.doesNotMatch(sidecarHtml, /<script src="\/app\.js"/);
+  assert.equal((sidecarHtml.match(/<\/script>/g) || []).length, 2);
+
+  const serverSrc = readFileSync(join(__dirname, '..', 'sidecars', 'zips_ui', 'server.mjs'), 'utf-8');
+  const sidecarHeadersBlock = serverSrc.match(/const SIDECAR_HEADERS = \{[\s\S]*?\};/)?.[0] || '';
+  assert.ok(sidecarHeadersBlock.length > 0);
+  assert.doesNotMatch(sidecarHeadersBlock, /frame-ancestors/i);
+  assert.match(sidecarHeadersBlock, /Access-Control-Allow-Origin/);
 });
 
 test('Standalone sidecar server serves pages with CSP headers and rejects POST', async () => {
@@ -61,10 +78,16 @@ test('Standalone sidecar server serves pages with CSP headers and rejects POST',
     try {
       const cfgDir = join(tmpRoot, 'cfg');
       const skDir = join(cfgDir, 'plugins', 'demo-plugin', 'skills', 'docker-audit');
+      const skDir2 = join(cfgDir, 'plugins', 'demo-plugin', 'skills', 'git-hygiene');
       mkdirSync(skDir, { recursive: true });
+      mkdirSync(skDir2, { recursive: true });
       writeFileSync(
         join(skDir, 'SKILL.md'),
         '---\nname: docker-audit\ndescription: Audit Dockerfile security.\n---\n# Rules\nNEVER run as root.\n',
+      );
+      writeFileSync(
+        join(skDir2, 'SKILL.md'),
+        '---\nname: git-hygiene\ndescription: Keep commit history clean.\n---\n# Rules\nUse imperative commits.\n',
       );
       const vaultHome = join(tmpRoot, 'vault');
       const builtinDir = join(tmpRoot, 'builtin');
@@ -92,6 +115,19 @@ test('Standalone sidecar server serves pages with CSP headers and rejects POST',
         assert.equal(listRes.status, 200);
         const listData = await listRes.json();
         assert.ok(listData.items.some((i) => i.id.includes('docker-audit')));
+
+        const p1Res = await fetch(`${base}/api/skills?source=__local__&limit=1&offset=0`);
+        assert.equal(p1Res.status, 200);
+        const p1Data = await p1Res.json();
+        assert.equal(p1Data.total, 2);
+        assert.equal(p1Data.items.length, 1);
+
+        const p2Res = await fetch(`${base}/api/skills?source=__local__&limit=1&offset=1`);
+        assert.equal(p2Res.status, 200);
+        const p2Data = await p2Res.json();
+        assert.equal(p2Data.total, 2);
+        assert.equal(p2Data.items.length, 1);
+        assert.notEqual(p1Data.items[0].id, p2Data.items[0].id);
 
         const inspRes = await fetch(`${base}/api/inspect?id=${encodeURIComponent(listData.items[0].id)}`);
         assert.equal(inspRes.status, 200);

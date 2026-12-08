@@ -88,6 +88,20 @@ SKILL_VAULT_HOME=.tmp-vault python -B -m scripts.vault_cli route "Audit Dockerfi
 
 ## Quick Installation
 
+### 0. Non-Tech 1-Click Installer (No Terminal Needed)
+1. Click **Code -> Download ZIP** (or clone this repo) and unzip it anywhere.
+2. Double-click **`install-windows.bat`** (Windows) or **`install-mac-linux.command`** (macOS / Linux).
+3. It installs Skill Vault into Antigravity IDE, downloads the `107k+` public + local skill directory (falling back to local-only if offline), and launches the **Skill Directory UI** at `http://127.0.0.1:8765`.
+4. Reload Antigravity IDE (or close and reopen the `Skill Vault` sidecar tab) to see the built-in IDE panel.
+
+#### Download & Disk Size Breakdown
+
+| What | Typical Size | Notes |
+|---|---:|---|
+| **GitHub Download (`ZIP` / `git clone`)** | **~5.2 MB** | `~240 KB` code, UI & installers + `~4.9 MB` `docs/` preview GIF & walkthrough video |
+| **Installed Antigravity Plugin** | **~0.4 MB** | Copied to `~/.gemini/config/plugins/skill-vault` (zero media bloat) |
+| **Optional `--fetch-remote` Local Catalog** | **~142 MB** | Local SQLite FTS5 index + catalog JSON (`107,508+` searchable skills in `~/.gemini/config/skill-vault`) |
+
 ### 1. Antigravity IDE (Plugin + SwarmUI-Style AuxPane Sidecar)
 ```bash
 git clone https://github.com/arsh1501a-cpu/skill-vault.git
@@ -170,8 +184,10 @@ skill-vault/
 │   └── OUTREACH_PLAN.md          # Rule-checked HN, Reddit, Newsletter & Creator outreach playbook
 ├── scripts/                      # ZIPS v2 core: PreInvocation hook, FTS5 router, Telegraph compiler, AST scanner
 ├── sidecars/zips_ui/             # SwarmUI-style AuxPane Sidecar + 127.0.0.1 fallback server
-├── tests/                        # Python unittest suite (13 tests) & Node UI/CSP contract tests (2 tests)
+├── tests/                        # Python unittest suite (13 tests) & Node UI/CSP contract tests (3 tests)
 ├── CITATION.cff                  # GitHub native academic/software citation metadata
+├── install-windows.bat           # 1-click Windows installer (no terminal needed)
+├── install-mac-linux.command     # 1-click macOS/Linux installer
 ├── install.py                    # Cross-platform installer (Antigravity / Gemini CLI / --uninstall)
 ├── plugin.json                   # Antigravity plugin manifest
 ├── hooks.json                    # PreInvocation hook template
