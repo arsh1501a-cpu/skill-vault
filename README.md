@@ -4,6 +4,7 @@
   <p><strong>107,508+ Agent Skills. Zero Idle Tokens.</strong></p>
   <p>Zero-Idle Predictive Skill Router, Symbolic Telegraph Compiler, AST Security Scanner &amp; SwarmUI-Style AuxPane Console for Antigravity and Gemini CLI.</p>
   <p>
+    <a href="https://github.com/arsh1501a-cpu/skill-vault/actions/workflows/ci.yml"><img src="https://github.com/arsh1501a-cpu/skill-vault/actions/workflows/ci.yml/badge.svg" alt="Cross-OS CI" /></a>
     <a href="https://codespaces.new/arsh1501a-cpu/skill-vault"><img src="https://github.com/codespaces/badge.svg" alt="Open in GitHub Codespaces" /></a>
   </p>
   <p>

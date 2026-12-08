@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install linter and package (editable)
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . ruff
+
+      - name: Run Python unit tests
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -B -m unittest discover -s tests -v
+
+      - name: Run Ruff static checks
+        shell: bash
+        run: ruff check --no-cache scripts sidecars benchmarks tests install.py
+
+      - name: Run Node UI & CSP hygiene tests
+        shell: bash
+        run: node --test tests/ui.test.mjs
+
+      - name: Run offline micro-benchmark & CLI smoke check
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          python -B benchmarks/run_benchmark.py
+          python -B -m scripts.vault_cli --help
+          python -B -m scripts.vault_cli route "Audit Dockerfile for security issues" --cwd benchmarks/fixture
+          python -B install.py --help
+
+      - name: Verify documentation, SEO/GEO files, and zero external CDN links
+        shell: bash
+        run: |
+          test -s README.md
+          test -s LICENSE
+          test -s SECURITY.md
+          test -s docs/llms.txt
+          test -s docs/sitemap.xml
+          python - <<'PY'
+          import json, pathlib, re, xml.etree.ElementTree as ET
+          html = pathlib.Path("docs/index.html").read_text(encoding="utf-8")
+          m = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+          assert m, "Missing JSON-LD schema"
+          json.loads(m.group(1))
+          ET.fromstring(pathlib.Path("docs/sitemap.xml").read_text(encoding="utf-8"))
+          assert not re.search(r"cdn\.tailwindcss\.com|unpkg\.com|jsdelivr", html, re.I)
+          PY
