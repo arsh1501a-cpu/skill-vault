@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["server.mjs"],
+  "restart_policy": "always",
+  "display_name": "Skill Vault",
+  "description": "SwarmUI-style Sidecar Display for 107k+ skills, ZIPS Telegraph capsule diffs, live prompt routing simulator, and token telemetry.",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "Skill Vault",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Skill Vault"
+      }
+    ]
+  }
+}

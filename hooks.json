@@ -1,0 +1,11 @@
+{
+  "zips-skill-router": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python -u scripts/pre_invoke_hook.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Skill Vault — ZIPS Sidecar Display</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/preload.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 128 128" width="22" height="22" aria-hidden="true">
+        <rect x="12" y="12" width="104" height="104" rx="22" fill="#0d1117" stroke="#30363d" stroke-width="6"/>
+        <path d="M64 26 L94 43 V74 C94 90 64 103 64 103 C64 103 34 90 34 74 V43 Z" fill="none" stroke="#2dd4bf" stroke-width="6"/>
+        <path d="M68 46 L50 67 H63 L59 86 L78 63 H65 Z" fill="#2dd4bf"/>
+      </svg>
+      <div>
+        <div class="brand-title">Skill Vault</div>
+        <div class="brand-sub">ZIPS v2 · PreInvocation Router &amp; Telegraph Compiler</div>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span class="pill pill-accent" id="status-pill">0 IDLE TOKENS · LOCAL</span>
+      <span class="pill" id="mode-pill">CONNECTING...</span>
+    </div>
+  </header>
+
+  <section class="kpi-strip" aria-label="Vault overview metrics">
+    <article class="kpi-card">
+      <span class="kpi-label">Indexed Skills</span>
+      <strong class="kpi-value" id="kpi-total">—</strong>
+      <span class="kpi-detail" id="kpi-local-sub">Loading catalog...</span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Idle Token Tax</span>
+      <strong class="kpi-value kpi-ok">0 tokens</strong>
+      <span class="kpi-detail">No MCP tools · No AGENTS.md rule</span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Task Token Delta</span>
+      <strong class="kpi-value kpi-accent" id="kpi-savings">-67.5%</strong>
+      <span class="kpi-detail">Measured N1 vs Z1 (post-fix proof)</span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">Distilled / Blocked</span>
+      <strong class="kpi-value" id="kpi-distilled">—</strong>
+      <span class="kpi-detail" id="kpi-blocked-sub">AST scanner guard active</span>
+    </article>
+  </section>
+
+  <nav class="tablist" role="tablist" aria-label="Skill Vault panels">
+    <button type="button" role="tab" id="tab-catalog" aria-selected="true" class="tab-btn">Catalog &amp; Diff</button>
+    <button type="button" role="tab" id="tab-simulator" aria-selected="false" class="tab-btn">Router Lab</button>
+    <button type="button" role="tab" id="tab-telemetry" aria-selected="false" class="tab-btn">Telemetry</button>
+    <button type="button" role="tab" id="tab-plugins" aria-selected="false" class="tab-btn">Plugin Audit</button>
+  </nav>
+
+  <main class="main-wrap">
+    <section id="panel-catalog" role="tabpanel" aria-labelledby="tab-catalog" class="panel" tabindex="0">
+      <div class="toolbar">
+        <label class="sr-only" for="search-input">Search skills</label>
+        <input id="search-input" class="input" type="search" placeholder="Search 107k+ skills (e.g. dockerfile, flags, kubernetes, rdkit)..." />
+        <label class="sr-only" for="source-filter">Filter by source</label>
+        <select id="source-filter" class="select">
+          <option value="">All Sources</option>
+        </select>
+        <button id="search-btn" type="button" class="btn btn-primary">Search</button>
+      </div>
+
+      <div class="split-grid">
+        <div class="card list-pane">
+          <div class="card-head">
+            <span>Matched Skills</span>
+            <span class="mono-dim" id="list-count">0 items</span>
+          </div>
+          <ul id="skill-list" class="skill-list" aria-live="polite"></ul>
+        </div>
+
+        <div class="card detail-pane">
+          <div class="card-head">
+            <span id="detail-title">Select a skill to inspect ZIPS Telegraph compilation</span>
+            <button id="fetch-btn" type="button" class="btn btn-secondary" hidden>Fetch &amp; Scan</button>
+          </div>
+          <div class="detail-meta" id="detail-meta"></div>
+          <div class="diff-cols">
+            <div class="code-box">
+              <div class="code-head">
+                <span>Distilled ZIPS Telegraph Capsule</span>
+                <span class="badge-ok" id="cap-size">0 B</span>
+              </div>
+              <pre id="cap-text" class="code-pre">Click any local or catalog skill on the left.</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-head">
+                <span>Raw SKILL.md Source</span>
+                <span class="mono-dim" id="raw-size">0 B</span>
+              </div>
+              <pre id="raw-text" class="code-pre code-raw">Source preview appears here.</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-simulator" role="tabpanel" aria-labelledby="tab-simulator" class="panel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <span>PreInvocation Prompt Routing Lab (Offline Dry-Run)</span>
+          <span class="mono-dim" id="sim-latency">—</span>
+        </div>
+        <div class="sim-controls">
+          <label class="sr-only" for="sim-prompt">Test prompt</label>
+          <textarea id="sim-prompt" class="textarea" rows="3" placeholder="Enter any coding task or conversational prompt to inspect exact channel routing, file import triggers, and distilled output..."></textarea>
+          <div class="sim-actions">
+            <button id="sim-run" type="button" class="btn btn-primary">Simulate PreInvocation</button>
+            <button id="sim-sample-idle" type="button" class="btn btn-secondary">Test Conversational Idle Trap</button>
+            <button id="sim-sample-docker" type="button" class="btn btn-secondary">Test Dockerfile + Security Prompt</button>
+          </div>
+        </div>
+        <div id="sim-result" class="sim-result"></div>
+      </div>
+    </section>
+
+    <section id="panel-telemetry" role="tabpanel" aria-labelledby="tab-telemetry" class="panel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <span>Local Hook Telemetry &amp; Source Distribution (Privacy-Safe, No Prompt Text Logged)</span>
+          <button id="refresh-telemetry" type="button" class="btn btn-secondary">Refresh</button>
+        </div>
+        <div class="telem-summary" id="telem-summary"></div>
+        <div class="telem-cols">
+          <div>
+            <h3 class="subhead">Catalog Breakdown by Source</h3>
+            <ul id="source-bars" class="bar-list"></ul>
+          </div>
+          <div>
+            <h3 class="subhead">Recent Hook Decisions</h3>
+            <ul id="telem-events" class="event-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-plugins" role="tabpanel" aria-labelledby="tab-plugins" class="panel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <span>Installed Plugin Prompt Footprint (Descending)</span>
+          <span class="mono-dim">Run CLI <code>skill-vault offload-pure</code> to archive pure-knowledge plugins</span>
+        </div>
+        <div tabindex="0" role="region" aria-labelledby="plugin-table-cap" class="table-wrapper">
+          <table>
+            <caption id="plugin-table-cap" class="sr-only">Installed plugin static byte footprint</caption>
+            <thead>
+              <tr>
+                <th>Plugin</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Static Chars</th>
+                <th>Skills</th>
+              </tr>
+            </thead>
+            <tbody id="plugin-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>MIT License · Clean-Room Open Source · Contributors: arsh1501a-cpu &amp; Antigravity</span>
+    <span>Disclaimer: Heuristic routing &amp; compression can miss niche edge cases — always verify security/production changes manually.</span>
+  </footer>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

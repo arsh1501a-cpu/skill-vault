@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skill-vault-zips"
+version = "1.0.0"
+description = "Zero-Idle Predictive Skill Router & Symbolic Telegraph Distiller for Gemini / Antigravity agents"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+  { name = "arsh1501a-cpu", email = "arsh.1501.a@gmail.com" },
+  { name = "Antigravity (Google DeepMind)" }
+]
+keywords = ["ai-agents", "skills", "context-compression", "token-optimization", "gemini", "antigravity", "mcp"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+[project.urls]
+Homepage = "https://github.com/arsh1501a-cpu/skill-vault"
+Repository = "https://github.com/arsh1501a-cpu/skill-vault"
+Issues = "https://github.com/arsh1501a-cpu/skill-vault/issues"
+
+[project.scripts]
+skill-vault = "scripts.vault_cli:main"
+
+[tool.setuptools.packages.find]
+include = ["scripts*"]
+
+[tool.mypy]
+python_version = "3.10"
+mypy_path = ["scripts"]
+explicit_package_bases = true

@@ -1,0 +1,18 @@
+{
+  "name": "skill-vault",
+  "displayName": "Skill Vault (ZIPS)",
+  "description": "Zero-idle predictive skill router and Symbolic Telegraph distiller across 107k+ public and local agent skills, with AST security scanning and a SwarmUI-style sidecar console.",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "arsh1501a-cpu",
+    "url": "https://github.com/arsh1501a-cpu"
+  },
+  "homepage": "https://github.com/arsh1501a-cpu/skill-vault",
+  "repository": "https://github.com/arsh1501a-cpu/skill-vault",
+  "suggestedPrompts": [
+    "Audit this Dockerfile and feature flags file using ZIPS skills",
+    "Open the Skill Vault sidecar console to inspect skill capsules and token telemetry",
+    "Refresh local plugin skill triggers and audit plugin prompt footprint"
+  ]
+}

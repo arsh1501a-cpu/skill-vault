@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Skill Vault ZIPS logo">
+  <rect x="12" y="12" width="104" height="104" rx="22" fill="#0d1117" stroke="#30363d" stroke-width="4"/>
+  <path d="M64 26 L94 43 V74 C94 90 64 103 64 103 C64 103 34 90 34 74 V43 Z" fill="#161b22" stroke="#2dd4bf" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M68 46 L50 67 H63 L59 86 L78 63 H65 Z" fill="#2dd4bf"/>
+</svg>

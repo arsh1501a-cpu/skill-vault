@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Skill Vault (ZIPS) — 107,000+ Agent Skills. Zero Idle Tokens.</title>
+  <meta name="description" content="Zero-Idle Predictive Skill Router & Symbolic Telegraph Compiler for Antigravity, Gemini CLI, and local coding agents. MIT Licensed." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a href="#top" class="brand-link">
+        <svg viewBox="0 0 128 128" width="26" height="26" aria-hidden="true">
+          <rect x="12" y="12" width="104" height="104" rx="22" fill="#0d1117" stroke="#30363d" stroke-width="6"/>
+          <path d="M64 26 L94 43 V74 C94 90 64 103 64 103 C64 103 34 90 34 74 V43 Z" fill="none" stroke="#2dd4bf" stroke-width="6"/>
+          <path d="M68 46 L50 67 H63 L59 86 L78 63 H65 Z" fill="#2dd4bf"/>
+        </svg>
+        <span class="brand-name">Skill Vault</span>
+        <span class="ver-pill">ZIPS v2 · MIT</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary sections">
+        <a href="#install">Install</a>
+        <a href="#architecture">ZIPS Protocol</a>
+        <a href="#benchmarks">Verified Proofs</a>
+        <a href="#sidecar">Sidecar UI</a>
+        <a href="#security">Security</a>
+        <a href="https://github.com/arsh1501a-cpu/skill-vault" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <div class="hero-badge">Zero MCP Schema Tax · AST Malware Scanned · Clean-Room MIT</div>
+      <h1 class="hero-title">
+        107,000+ Agent Skills.<br />
+        <span class="accent-text">Zero Idle Tokens.</span>
+      </h1>
+      <p class="hero-sub">
+        Loading agent skills statically bloats every turn by tens of thousands of tokens—or forces slow multi-turn MCP searches.
+        <strong>Skill Vault (ZIPS v2)</strong> routes deterministically before Turn 1 in a native <code>PreInvocation</code> hook and compiles 25 KB guides into ~125-token <strong>Symbolic Telegraph Capsules</strong>.
+      </p>
+
+      <div id="install" class="install-box">
+        <div class="install-tabs" role="tablist" aria-label="Installation target">
+          <button type="button" role="tab" id="inst-antigravity" aria-selected="true" class="inst-tab">Antigravity IDE</button>
+          <button type="button" role="tab" id="inst-gemini" aria-selected="false" class="inst-tab">Gemini CLI</button>
+          <button type="button" role="tab" id="inst-cli" aria-selected="false" class="inst-tab">Standalone CLI &amp; UI</button>
+        </div>
+        <div class="install-cmd-row">
+          <code id="install-cmd" class="install-code">git clone https://github.com/arsh1501a-cpu/skill-vault.git &amp;&amp; cd skill-vault &amp;&amp; python install.py --target antigravity --fetch-remote</code>
+          <button type="button" id="copy-cmd-btn" class="btn-primary">Copy Command</button>
+        </div>
+        <p class="install-note" id="install-note">Installs globally under <code>~/.gemini/config/plugins/skill-vault</code> (local Windows/macOS/Linux profile — persists across account switches on the same machine).</p>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-card">
+          <span class="stat-num" id="stat-idle">0 tokens</span>
+          <span class="stat-label">Idle Conversation Overhead</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num" id="stat-delta">-67.5%</span>
+          <span class="stat-label">Total Task Tokens vs. No Skills</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num" id="stat-comp">20x–52x</span>
+          <span class="stat-label">Telegraph Compression Ratio</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num">107,508+</span>
+          <span class="stat-label">Indexed Public &amp; Local Skills</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section container">
+      <h2>Why Legacy Skill Routers Waste More Tokens — And How ZIPS Solves It</h2>
+      <div class="grid-3">
+        <article class="feature-card">
+          <div class="card-tag">1. Pre-Inference Deterministic Hook</div>
+          <h3>Zero MCP Schema Tax</h3>
+          <p>No tool schemas added to <code>&lt;mcp_servers&gt;</code>, no static <code>AGENTS.md</code> prompt rule. Conversational prompts get <code>{}</code> in &lt;25 ms with literally zero injected tokens.</p>
+        </article>
+        <article class="feature-card">
+          <div class="card-tag">2. Decomposed Import &amp; File Peeker</div>
+          <h3>Stops Multi-Turn Loops</h3>
+          <p>Safely peeks non-secret file imports (skipping <code>.env</code>, <code>*.key</code>, <code>*secret*</code>) to detect ecosystems like <code>@vercel/flags/next</code> or <code>Dockerfile</code> across independent channels before Turn 1 starts.</p>
+        </article>
+        <article class="feature-card">
+          <div class="card-tag">3. Symbolic Telegraph Compiler</div>
+          <h3>52x Information-Dense Capsules</h3>
+          <p>Transforms verbose 25 KB Markdown tutorials into lossless &le;500 B capsules containing breaking renames, CWE audit tables (<code>DF001–DF010</code>), deontic invariants, and merged imports.</p>
+        </article>
+      </div>
+
+      <div class="terminal-window">
+        <div class="terminal-bar">
+          <span class="dot red"></span><span class="dot amber"></span><span class="dot green"></span>
+          <span class="terminal-title">zips-preinvocation-trace · deterministic pipeline</span>
+        </div>
+        <pre class="terminal-pre"><code>$ Prompt: "Inspect workspace/Dockerfile &amp; flags.ts for security &amp; Flags SDK compliance"
+[0.4ms] Fast Gate      -&gt; File signals found: [Dockerfile], [flags.ts imports:@vercel/flags/next]
+[4.1ms] FTS5 + Trigger -&gt; Channel 1: clawhub/phy-dockerfile-audit (66.5) | Channel 2: flags-sdk (18.5)
+[1.2ms] AST Scanner    -&gt; PASS (quarantined 2 unsafe curl|bash candidates in scan_blocklist.json)
+[0.8ms] Telegraph v6   -&gt; Compiled 35,319 B -&gt; 964 B total across BOTH skills (~241 tokens)
+
+Injected PreInvocation Capsule:
+[phy-dockerfile-audit] DF001[C,250]:Running as root; DF002[H,1395]:Unpinned base image; ... DF010[C,312]:Secret ARG default
+[flags-sdk] Dedupe: `dedupe` !in Pages Router; `flags` (&lt;- `@vercel/flags`); prefer `evaluate([flagA, flagB])`; API: flags/next:{flag,dedupe}</code></pre>
+      </div>
+    </section>
+
+    <section id="benchmarks" class="section container">
+      <h2>Measured Empirical Benchmarks (Reproducible)</h2>
+      <p class="section-sub">Measured on <code>gemini-4-hydrogen-tiered-high</code> (`--model=flash`) using identical read-only Dockerfile + Flags SDK audit fixtures (<code>benchmarks/fixture</code>) after the final router fix. Every transcript figure is audited in <code>docs/BENCHMARKS.md</code>.</p>
+      <div class="chart-card" id="benchmark-bars"></div>
+    </section>
+
+    <section id="sidecar" class="section container">
+      <h2>SwarmUI-Style AuxPane Sidecar Display</h2>
+      <p class="section-sub">Opens directly inside Antigravity's side pane (or standalone on <code>http://127.0.0.1:8765</code> via <code>skill-vault ui</code>) with zero MCP tool overhead in chat prompts.</p>
+      <div class="grid-3">
+        <article class="feature-card">
+          <h3>Catalog &amp; Diff Inspector</h3>
+          <p>Search all indexed local and remote skills by source and compare raw <code>SKILL.md</code> prose side-by-side against compiled Telegraph capsules.</p>
+        </article>
+        <article class="feature-card">
+          <h3>PreInvocation Router Lab</h3>
+          <p>Dry-run any coding or conversational prompt offline to inspect exact channel scores, file signals, and confirm 0-token idle rejection.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Telemetry &amp; Plugin Audit</h3>
+          <p>Track local routing latencies, raw bytes saved (without storing prompt text), and audit static Turn-1 byte weight across installed plugins.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="security" class="section container">
+      <h2>Security, Clean-Room License &amp; Honest Limitations</h2>
+      <div class="warning-box">
+        <h3>Important Limitations &amp; Disclaimer</h3>
+        <ul>
+          <li><strong>Not infallible:</strong> Deterministic keyword/import matching and FTS5 ranking can misroute unusual prompts or skip niche domain tasks.</li>
+          <li><strong>Lossy by design:</strong> Compressing multi-KB documentation down to &le;500 B omits background explanations and edge-case examples. Always read upstream documentation before production or security deployments.</li>
+          <li><strong>Host floor applies:</strong> Skill Vault eliminates idle router tax (<code>0</code> tokens) and cuts multi-turn skill costs, but cannot remove an IDE host's own built-in system instructions and core tool definitions.</li>
+          <li><strong>Open Source Attribution:</strong> Clean-room MIT implementation by <code>arsh1501a-cpu</code> &amp; Antigravity (Google DeepMind). Zero code copied from GPLv3 repositories (<code>tinyhumansai/openhuman</code> checked and avoided). Third-party skills fetched at runtime belong to their upstream authors/licenses.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <span>MIT License · Copyright (c) 2026 arsh1501a-cpu · Contributors: arsh1501a-cpu &amp; Antigravity</span>
+    <span>Full telemetry proofs in <code>docs/CASE_STUDY.md</code> &amp; <code>docs/BENCHMARKS.md</code></span>
+  </footer>
+
+  <script src="./site.js" type="module"></script>
+</body>
+</html>
