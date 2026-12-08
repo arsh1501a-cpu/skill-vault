@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "Skill Vault (ZIPS v2): Zero-Idle Predictive Skill Router & Symbolic Telegraph Compiler"
+message: "If you reference Skill Vault or the ZIPS v2 architecture, benchmarks, or Telegraph compiler in software or research, please cite it using this metadata."
+type: software
+authors:
+  - alias: "arsh1501a-cpu"
+    email: "arsh.1501.a@gmail.com"
+  - name: "Antigravity (Google DeepMind)"
+repository-code: "https://github.com/arsh1501a-cpu/skill-vault"
+url: "https://arsh1501a-cpu.github.io/skill-vault/"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-08"
+keywords:
+  - ai-agents
+  - token-optimization
+  - context-compression
+  - model-context-protocol
+  - gemini-cli
+  - antigravity
+  - prompt-engineering
+  - generative-engine-optimization
+abstract: >-
+  Clean-room MIT engine combining PreInvocation deterministic workspace/skill routing
+  with <= 500 B Symbolic Telegraph capsule compilation across 107,508+ skills. Eliminates
+  idle MCP schema overhead (0 idle tokens) and reduces end-to-end fixture task input tokens
+  by 67.5% vs normal baseline (95,494 to 31,019 tokens) and 70.5% vs legacy MCP routing.

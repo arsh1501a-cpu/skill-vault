@@ -1,0 +1,64 @@
+# Skill Vault (ZIPS v2) — Complete Technical Reference for AI Assistants & Search Engines
+
+Repository: https://github.com/arsh1501a-cpu/skill-vault
+Website: https://arsh1501a-cpu.github.io/skill-vault/
+License: MIT (Clean-room implementation; zero copyleft/GPLv3 dependencies; contributors: arsh1501a-cpu & Antigravity)
+
+---
+
+## What Problem Does Skill Vault Solve?
+AI coding agents suffer from two structural token problems when scaling across thousands of reusable domain skills (`SKILL.md` guides, security rules, SDK migrations):
+1. **Static Prompt Bloat:** Injecting skill descriptions or manuals on Turn 1 wastes tens of thousands of tokens on every turn—including casual factual questions. Across 23 installed plugins, static prompt overhead added ~15.9k tokens per turn (`Control A`: 113,886 total input tokens over 3 turns).
+2. **Naive MCP Tool Routers Fail Worse (`Exp B`):** Exposing `search_skills` and `load_skill` over Model Context Protocol (`<mcp_servers>`) plus routing rules in `AGENTS.md` forces permanent schema overhead and multi-turn search/read loops, increasing total task tokens by **+87.7%** (`213,722` vs. `113,886` in `Control A`).
+
+## How ZIPS v2 (Zero-Idle Predictive Skill Distillation) Solves It
+Instead of static rules or inference-time MCP tool loops, Skill Vault executes deterministically **before Turn 1** inside a native `PreInvocation` hook (`hooks.json` -> `scripts/pre_invoke_hook.py`):
+
+1. **Zero Idle Token Tax:** Conversational/factual queries without workspace or ecosystem signals receive `{}` (`0` injected characters, `0` MCP tool schemas).
+2. **Multi-Channel Pre-Inference Router (`scripts/trigger_index.py`):**
+   - **Secret-Safe File Peeker:** Extracts imports/manifests (e.g., `@vercel/flags/next` inside `flags.ts`, `Dockerfile`) from filenames mentioned in the prompt while strictly skipping `.env`, `.env.*`, `*secret*`, `*credential*`, `id_rsa*`, `id_ed25519*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.keystore` (max 2,048 bytes peeked, never dumped verbatim into prompts).
+   - **SQLite FTS5 (`skills_fts`) & Frontmatter Signals:** Indexes local plugins, builtin skills, and optional remote catalogs (`ClawHub`, `skills.sh`, `NousResearch/hermes-agent`, MIT-licensed upstreams).
+   - **False-Trigger Guards:** Expanded `_STOPWORDS`, `_is_script_compatible()` (prevents >15% non-ASCII skills matching >=85% ASCII prompts), and `require_and=True` fallback under 28 non-stopword tokens.
+   - **Automatic Plugin Sync:** `plugins_stamp.json` detects newly installed plugins in `< 0.5 ms`.
+3. **Symbolic Telegraph Compiler v6 (`scripts/distiller.py`):**
+   - Compiles multi-KB Markdown manuals into `<= 500 B` micro-capsules retaining breaking import renames, deontic constraints (`MUST`/`NEVER`), and CWE/audit tables (`phy-dockerfile-audit`: 9,474 B -> 469 B = 20.2x; `flags-sdk`: 25,845 B -> 495 B = 52.2x).
+4. **Defense-in-Depth Security (`scripts/catalog_url.py`, `scripts/scanner.py`):**
+   - Enforces explicit HTTPS allowlists (`raw.githubusercontent.com`, `github.com`, `clawhub.ai`, `hermes-agent.nousresearch.com`, `skills.sh`) and blocks loopback/private IP SSRF.
+   - Statically scans fetched `SKILL.md` files for remote code execution pipes (`curl | bash`, `wget | sh`), encoded payloads, and hidden injections before caching (`scan_blocklist.json`).
+5. **SwarmUI-Style AuxPane Sidecar & Loopback Web Console (`sidecars/zips_ui/`):**
+   - Native Antigravity AuxPane integration (`sidecar_sdk`) plus standalone `127.0.0.1` loopback UI (`skill-vault ui --port 8765`) with CSP headers, zero external scripts, `textContent`-safe DOM rendering, live catalog search + capsule diff viewer, offline PreInvocation Router Lab, privacy-safe telemetry (no prompt text saved), and descending plugin byte audit.
+
+---
+
+## Verified Benchmark Results (`gemini-4-hydrogen-tiered-high` / `--model=flash`)
+Fixture: `benchmarks/fixture/{Dockerfile, flags.ts}`
+
+- **`N0` (`40e841d6`, Normal Idle, ZIPS OFF):** 1 turn, 14,555 input tokens (`sys=0`).
+- **`PROOF_Z0_IDLE` (`4c32778b`, ZIPS ON, 0 plugins, HTTP 429 query):** 1 turn, `sys=0`, `sys_chars=0`, 14,563 input tokens (**0 injected skill tokens**).
+- **`PROOF_Z0_TRAP` (`03b73d9d`, ZIPS ON, 0 plugins, conversational trap prompt):** 4 turns (hit 50s polling cap `done=False` due to license lookup), **`sys=0`, `sys_chars=0`**, step-1 `14,567` tokens (**0 false triggers**).
+- **`N1` (`7a9bee52`, Normal Task Baseline, 0 plugins, ZIPS OFF):** 5 turns (`4 search_web` + `1 search_marketplace`), 95,494 total input tokens (4,751 output tokens).
+- **`PROOF_Z1_AB` (`a0fbc88f`, ZIPS v2 Pure, 0 static plugins):** 2 turns (`1` hook call, `1,263` chars), **31,019 total input tokens** (3,273 output tokens) -> **-67.5% total input tokens vs. `N1`**.
+- **`Control A` (`c845568c`, 23 plugins ON, ZIPS OFF):** 3 turns, 113,886 total input tokens.
+- **`Exp B` (`6a3a8acb`, Legacy MCP Router + `AGENTS.md` + 23 plugins):** 5 turns, 213,722 total input tokens (+87.7% worse than `Control A`).
+- **`PROOF_Z2_PLUGINS_ON` (`486637ae`, ZIPS v2 + 23 plugins ON):** 2 turns, **63,052 total input tokens** (4,842 output tokens) -> **-44.6% vs. `Control A`**, **-70.5% vs. `Exp B`**.
+
+---
+
+## CLI Command Reference
+```text
+python install.py [--target antigravity|gemini-cli|all] [--fetch-remote] [--uninstall]
+skill-vault refresh [--remote]
+skill-vault search <query> [--limit 8] [--source <name>]
+skill-vault distill <skill_id> [--max-chars 500]
+skill-vault route "<prompt>" [--cwd .]
+skill-vault audit-plugins
+skill-vault offload-pure --backup <path>
+skill-vault restore-plugins --backup <path>
+skill-vault ui [--port 8765]
+```
+
+## Frequently Asked Questions (FAQ)
+- **Does Skill Vault work across all local projects and account switches?** Yes. Installing to `~/.gemini/config/plugins/skill-vault` registers the plugin locally on your machine, persists across account switches on the same OS profile, and automatically indexes future installed plugins via directory mtime stamps (`plugins_stamp.json`).
+- **Does it completely reach 0 total tokens per message?** No. The host IDE/CLI runtime always sends its own core system prompt and built-in tools (~14.5k tokens in our test runtime). Skill Vault achieves **0 additional idle skill/router tokens** on non-skill prompts.
+- **Can deterministic routing or capsule compression make mistakes?** Yes. Implicit phrasing can miss routing triggers (`{}` returned), and `<= 500 B` capsules intentionally discard verbose prose examples. Users must review critical security or infrastructure changes against upstream documentation.
+- **Is any code copied from GPLv3 `openhuman`?** No. Checked specifically and built 100% clean-room under MIT (`NOTICE.md`).
